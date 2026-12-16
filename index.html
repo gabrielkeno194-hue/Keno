@@ -1,0 +1,572 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Income and Expense Record</title>
+<meta name="theme-color" content="#0F2F2B">
+<meta name="description" content="Offline cash book and debtor tracker in Papua New Guinea kina.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Income Record">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+:root{
+  --ground:#F3F1EA; --ink:#10231E; --muted:#4F6059; --line:#D6D9D2; --soft:#E9E7DE;
+  --hero:#0F2F2B; --teal:#0F4C45; --teal2:#17776B; --gold:#E0A83A;
+  --in:#0B65A3; --out:#B93E0B; --card:#fff;
+}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+body{margin:0;background:var(--ground);color:var(--ink);font-family:Inter,"Segoe UI",Roboto,system-ui,-apple-system,sans-serif;font-size:16px;line-height:1.5}
+h1,h2{font-family:"Space Grotesk",Inter,"Segoe UI",Roboto,system-ui,-apple-system,sans-serif;margin:0}
+button{font:inherit;cursor:pointer}
+input,select{font:inherit}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.wrap{max-width:1200px;margin:0 auto;padding:0 24px}
+
+/* lock screen */
+.lock{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:var(--hero)}
+.lock-card{width:100%;max-width:420px;background:var(--card);border-radius:20px;padding:36px 32px;display:flex;flex-direction:column;gap:12px;box-shadow:0 24px 60px rgba(0,0,0,.35)}
+.lock-ico{width:56px;height:56px;border-radius:16px;background:var(--hero);color:var(--gold);display:flex;align-items:center;justify-content:center}
+.eyebrow{margin:0;font-size:12px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--teal2)}
+.lock-card h1{font-size:28px;line-height:1.15}
+.muted{color:var(--muted);margin:0;font-size:15px}
+.err{margin:0;min-height:20px;color:var(--out);font-size:14px;font-weight:500}
+.link{background:none;border:0;padding:8px 0;color:var(--teal);font-size:14px;font-weight:600;text-decoration:underline;align-self:flex-start}
+.reset-box{border:1px solid var(--out);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;font-size:14px}
+
+/* hero */
+.hero{background:var(--hero);color:var(--ground);padding:36px 0 104px}
+.hero .top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.hero .eyebrow{color:var(--gold)}
+.hero h1{font-size:44px;line-height:1.08;letter-spacing:-.5px;margin:10px 0 8px}
+.hero .sub{margin:0;color:#C9D6D1;max-width:620px}
+.tabs{display:flex;gap:8px;margin-top:24px;flex-wrap:wrap}
+.tab{height:44px;padding:0 22px;border-radius:999px;border:1px solid #5C7C74;background:transparent;color:var(--ground);font-weight:600}
+.tab[aria-pressed="true"]{background:var(--gold);border-color:var(--gold);color:var(--ink)}
+.ghost{height:40px;padding:0 16px;border-radius:10px;border:1px solid #5C7C74;background:transparent;color:var(--ground);font-weight:600;display:inline-flex;align-items:center;gap:8px}
+
+/* cards */
+.body{padding-bottom:56px}
+.cards{display:flex;flex-wrap:wrap;gap:16px;margin-top:-68px}
+.card{flex:1 1 220px;background:var(--card);border-radius:16px;padding:20px 24px;box-shadow:0 8px 24px rgba(16,35,30,.10);display:flex;flex-direction:column;gap:4px;border-top:4px solid var(--soft)}
+.card .k{font-size:14px;font-weight:500;color:var(--muted)}
+.card .v{font-family:"Space Grotesk",Inter,"Segoe UI",Roboto,system-ui,sans-serif;font-weight:600;font-size:30px;font-variant-numeric:tabular-nums}
+.card .n{font-size:13px;color:var(--muted)}
+.card.in{border-top-color:var(--in)} .card.in .v{color:var(--in)}
+.card.out{border-top-color:var(--out)} .card.out .v{color:var(--out)}
+.card.dark{background:var(--teal);border-top-color:var(--gold);box-shadow:0 8px 24px rgba(15,76,69,.35)}
+.card.dark .k{color:#D5E4DF} .card.dark .v{color:#fff}
+
+/* panels and forms */
+.panel{background:var(--card);border-radius:16px;padding:24px;margin-top:24px;box-shadow:0 4px 16px rgba(16,35,30,.06);display:flex;flex-direction:column;gap:16px}
+.panel h2{font-size:20px}
+.row{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end}
+.f{display:flex;flex-direction:column;gap:6px;flex:1 1 150px}
+.f label,.f .l{font-size:14px;font-weight:500}
+.f input,.f select,.lock-card input{height:44px;width:100%;padding:0 12px;border:1px solid #7C8A84;border-radius:10px;background:#fff;color:var(--ink);font-size:15px}
+.f input.num{text-align:right}
+.seg{display:flex;gap:8px}
+.seg button{height:44px;padding:0 18px;border-radius:10px;border:1px solid #7C8A84;background:#fff;color:var(--ink);font-weight:600}
+.seg button[aria-pressed="true"]{background:var(--teal);border-color:var(--teal);color:#fff}
+.btn{height:44px;padding:0 26px;border:0;border-radius:10px;font-weight:600;background:var(--teal);color:#fff}
+.btn:hover{background:var(--teal2)}
+.lock-card label{font-size:14px;font-weight:500}
+
+/* tables */
+.sec-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px;margin:28px 0 12px}
+.sec-head h2{font-size:22px}
+.sec-head span{font-size:14px;color:var(--muted)}
+.scroll{overflow-x:auto;background:var(--card);border-radius:16px;box-shadow:0 4px 16px rgba(16,35,30,.06)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{background:var(--soft);text-align:left;font-size:13px;font-weight:600;color:#33433D;padding:12px 16px;white-space:nowrap}
+td{padding:12px 16px;border-top:1px solid #E3E5E1;vertical-align:middle}
+tfoot td{background:var(--soft);font-weight:600}
+.r{text-align:right;font-variant-numeric:tabular-nums}
+.in-c{color:var(--in)} .out-c{color:var(--out)}
+.empty{padding:44px 16px;text-align:center;color:var(--muted)}
+.iconbtn{width:44px;height:44px;border:0;border-radius:10px;background:transparent;color:#33433D;display:inline-flex;align-items:center;justify-content:center}
+.iconbtn:hover{background:var(--soft)}
+.chip{display:inline-block;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:600}
+.chip.paid{background:#DCEBF8;color:#134A7C}
+.chip.overdue{background:#FBE0CE;color:#85330A}
+.chip.open{background:var(--soft);color:#33433D}
+.small{font-size:13px;color:var(--muted)}
+.mini{height:36px;padding:0 12px;border:1px solid #7C8A84;border-radius:8px;background:#fff;color:var(--ink);font-size:13px;font-weight:600}
+.pay{display:flex;gap:8px;align-items:center}
+.pay input{width:100px;height:44px;padding:0 10px;border:1px solid #7C8A84;border-radius:10px;text-align:right;font-size:14px}
+.pay button{height:44px;padding:0 16px;border:0;border-radius:10px;background:var(--teal);color:#fff;font-weight:600;font-size:14px}
+.foot{margin:20px 0 0;font-size:13px;color:var(--muted)}
+@media (max-width:640px){.hero h1{font-size:32px}}
+</style>
+</head>
+<body>
+
+<!-- ================= LOCK SCREEN ================= -->
+<main id="lock" class="lock">
+  <form id="lock-form" class="lock-card" autocomplete="off">
+    <div class="lock-ico" aria-hidden="true">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>
+    </div>
+    <p class="eyebrow">Income and Expense Record</p>
+    <h1 id="lock-title">Welcome back</h1>
+    <p class="muted" id="lock-sub">Enter your password to open your records.</p>
+    <label for="pw1">Password</label>
+    <input id="pw1" type="password" autocomplete="current-password">
+    <div id="pw2-wrap" hidden style="display:flex;flex-direction:column;gap:12px">
+      <label for="pw2">Confirm password</label>
+      <input id="pw2" type="password" autocomplete="new-password">
+    </div>
+    <p class="err" id="lock-err" role="alert"></p>
+    <button class="btn" type="submit" id="lock-btn">Unlock</button>
+    <button class="link" type="button" id="forgot-btn">Forgot password?</button>
+    <div class="reset-box" id="reset-box" hidden>
+      <span>Resetting erases every entry and loan saved in this browser, then lets you choose a new password.</span>
+      <button class="mini" type="button" id="reset-btn">Erase everything and start over</button>
+    </div>
+  </form>
+</main>
+
+<!-- ================= APP ================= -->
+<div id="app" hidden>
+  <header class="hero">
+    <div class="wrap">
+      <div class="top">
+        <p class="eyebrow">Cash book and debtors</p>
+        <button class="ghost" id="lock-now" type="button">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>
+          Lock
+        </button>
+      </div>
+      <h1>Income and Expense Record</h1>
+      <p class="sub">Write every kina you receive or spend, and keep track of who owes you. Totals update by themselves.</p>
+      <div class="tabs" role="group" aria-label="Sections">
+        <button class="tab" type="button" id="tab-cash-btn" aria-pressed="true">Cash book</button>
+        <button class="tab" type="button" id="tab-debt-btn" aria-pressed="false">Debtors</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="wrap body">
+
+    <!-- CASH BOOK -->
+    <section id="tab-cash">
+      <div class="cards">
+        <div class="card in"><span class="k">Total income</span><span class="v" id="c-in"></span></div>
+        <div class="card out"><span class="k">Total expenses</span><span class="v" id="c-out"></span></div>
+        <div class="card dark"><span class="k">Balance (income minus expenses)</span><span class="v" id="c-bal"></span></div>
+      </div>
+
+      <form class="panel" id="entry-form">
+        <h2>Add an entry</h2>
+        <div class="row">
+          <div class="f" style="flex:0 1 170px"><label for="e-date">Date</label><input id="e-date" type="date"></div>
+          <div class="f" style="flex:2 1 220px"><label for="e-desc">Description</label><input id="e-desc" type="text" placeholder="e.g. Weekly wages, store bread"></div>
+          <div class="f" style="flex:0 1 200px"><span class="l">Type</span>
+            <div class="seg"><button type="button" id="t-in" aria-pressed="true">Income</button><button type="button" id="t-out" aria-pressed="false">Expense</button></div>
+          </div>
+          <div class="f" style="flex:0 1 180px"><label for="e-cat">Category</label><select id="e-cat"></select></div>
+          <div class="f" style="flex:0 1 150px"><label for="e-amt">Amount (K)</label><input id="e-amt" class="num" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00"></div>
+          <button class="btn" type="submit">Add entry</button>
+        </div>
+        <p class="err" id="e-err" role="alert"></p>
+      </form>
+
+      <div class="sec-head"><h2>Cash book</h2><span id="e-count"></span></div>
+      <div class="scroll">
+        <table aria-label="Income and expense entries" style="min-width:860px">
+          <thead><tr><th>Date</th><th>Description</th><th>Category</th><th class="r">Income</th><th class="r">Expense</th><th class="r">Balance</th><th class="r">Remove</th></tr></thead>
+          <tbody id="cash-rows"></tbody>
+          <tfoot id="cash-foot"></tfoot>
+        </table>
+      </div>
+    </section>
+
+    <!-- DEBTORS -->
+    <section id="tab-debt" hidden>
+      <div class="cards">
+        <div class="card dark"><span class="k">Still owed to you</span><span class="v" id="d-out"></span></div>
+        <div class="card out"><span class="k">Overdue now</span><span class="v" id="d-over"></span><span class="n" id="d-overn"></span></div>
+        <div class="card in"><span class="k">Collected so far</span><span class="v" id="d-col"></span></div>
+      </div>
+
+      <form class="panel" id="loan-form">
+        <h2>Add a loan</h2>
+        <div class="row">
+          <div class="f" style="flex:2 1 200px"><label for="l-name">Borrower name</label><input id="l-name" type="text"></div>
+          <div class="f" style="flex:1 1 160px"><label for="l-phone">Phone (optional)</label><input id="l-phone" type="tel"></div>
+          <div class="f" style="flex:0 1 160px"><label for="l-issued">Date lent</label><input id="l-issued" type="date"></div>
+          <div class="f" style="flex:0 1 160px"><label for="l-due">Due date</label><input id="l-due" type="date"></div>
+          <div class="f" style="flex:0 1 140px"><label for="l-amt">Amount lent (K)</label><input id="l-amt" class="num" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00"></div>
+          <div class="f" style="flex:0 1 140px"><label for="l-int">Interest or fee (K)</label><input id="l-int" class="num" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00"></div>
+          <button class="btn" type="submit">Add loan</button>
+        </div>
+        <p class="err" id="l-err" role="alert"></p>
+      </form>
+
+      <div class="sec-head"><h2>Debtors</h2><span id="l-count"></span></div>
+      <p class="err" id="pay-err" role="alert" style="margin-bottom:8px"></p>
+      <div class="scroll">
+        <table aria-label="Loans and debtors" style="min-width:1100px">
+          <thead><tr><th>Borrower</th><th class="r">Owed</th><th class="r">Paid</th><th class="r">Balance</th><th>Status and due date</th><th>Follow-up</th><th>Record a payment</th><th class="r">Remove</th></tr></thead>
+          <tbody id="loan-rows"></tbody>
+        </table>
+      </div>
+      <p class="foot">Loans and payments here are tracked separately from the cash book. Overdue loans are listed first.</p>
+    </section>
+
+    <div class="panel" id="backup">
+      <h2>Backup</h2>
+      <p class="muted">Your records live only on this device. Download a backup file now and then, so you can restore it if the browser data is ever cleared or you change phones.</p>
+      <div class="row">
+        <button class="btn" type="button" id="bk-export">Download backup</button>
+        <button class="mini" type="button" id="bk-import" style="height:44px;padding:0 18px">Restore from backup</button>
+        <input type="file" id="bk-file" accept="application/json,.json" hidden>
+      </div>
+      <p class="err" id="bk-msg" role="status" style="color:var(--teal)"></p>
+    </div>
+
+    <p class="foot">Everything is saved on this device only. Amounts are in Papua New Guinea kina (K).</p>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------- storage ---------- */
+  var K_E = 'income-expense-record.entries';
+  var K_L = 'income-expense-record.loans';
+  var K_P = 'income-expense-record.lock';
+
+  function loadList(k) {
+    try { var v = JSON.parse(localStorage.getItem(k)); return Array.isArray(v) ? v : []; } catch (e) { return []; }
+  }
+  function loadObj(k) {
+    try { var v = JSON.parse(localStorage.getItem(k)); return v && typeof v === 'object' ? v : null; } catch (e) { return null; }
+  }
+  function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+
+  var S = { entries: loadList(K_E), loans: loadList(K_L), type: 'income', pay: {} };
+  var lockRec = loadObj(K_P);
+
+  /* ---------- helpers ---------- */
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function pad2(n) { return String(n).padStart(2, '0'); }
+  function ymd(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+  function today() { return ymd(new Date()); }
+  function plusDays(n) { var d = new Date(); d.setDate(d.getDate() + n); return ymd(d); }
+  function dayNum(s) { var a = s.split('-'); return Math.round(Date.UTC(+a[0], +a[1] - 1, +a[2]) / 86400000); }
+  function r2(n) { return Math.round(n * 100) / 100; }
+  function money(n) {
+    var s = 'K ' + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return n < 0 ? '−' + s : s;
+  }
+  function dateText(s) {
+    var a = String(s).split('-');
+    if (a.length !== 3) return s;
+    return new Date(+a[0], +a[1] - 1, +a[2]).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+  }
+  var X = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg>';
+
+  /* ---------- password lock ---------- */
+  function sha(str) {
+    if (window.crypto && crypto.subtle && window.TextEncoder) {
+      return crypto.subtle.digest('SHA-256', new TextEncoder().encode(str)).then(function (b) {
+        return Array.from(new Uint8Array(b)).map(function (x) { return x.toString(16).padStart(2, '0'); }).join('');
+      });
+    }
+    var h = 5381;
+    for (var i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0;
+    return Promise.resolve('d' + h);
+  }
+  function randSalt() {
+    var a = new Uint8Array(16);
+    if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(a);
+    else for (var i = 0; i < 16; i++) a[i] = Math.floor(Math.random() * 256);
+    return Array.from(a).map(function (x) { return x.toString(16).padStart(2, '0'); }).join('');
+  }
+  function lockErr(msg) { $('lock-err').textContent = msg || ''; }
+
+  function showLock() {
+    $('app').hidden = true;
+    $('lock').hidden = false;
+    $('pw1').value = ''; $('pw2').value = ''; lockErr('');
+    $('reset-box').hidden = true;
+    var setup = !lockRec;
+    $('pw2-wrap').hidden = !setup;
+    $('pw2-wrap').style.display = setup ? 'flex' : 'none';
+    $('lock-title').textContent = setup ? 'Create your password' : 'Welcome back';
+    $('lock-sub').textContent = setup
+      ? 'Choose a password to lock your records. You will type it each time you open this page.'
+      : 'Enter your password to open your records.';
+    $('lock-btn').textContent = setup ? 'Save password and open' : 'Unlock';
+    $('forgot-btn').hidden = setup;
+    $('pw1').setAttribute('autocomplete', setup ? 'new-password' : 'current-password');
+    $('pw1').focus();
+  }
+
+  function enter() {
+    $('lock').hidden = true;
+    $('app').hidden = false;
+    $('pw1').value = ''; $('pw2').value = '';
+    renderAll();
+    window.scrollTo(0, 0);
+  }
+
+  $('lock-form').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var pw = $('pw1').value;
+    if (!lockRec) {
+      if (pw.length < 4) { lockErr('Use at least 4 characters.'); return; }
+      if (pw !== $('pw2').value) { lockErr('The two passwords do not match.'); return; }
+      var salt = randSalt();
+      sha(salt + ':' + pw).then(function (h) {
+        lockRec = { salt: salt, hash: h };
+        save(K_P, lockRec);
+        enter();
+      });
+    } else {
+      sha(lockRec.salt + ':' + pw).then(function (h) {
+        if (h === lockRec.hash) enter();
+        else { lockErr('Wrong password. Try again.'); $('pw1').select(); }
+      });
+    }
+  });
+  $('forgot-btn').addEventListener('click', function () { $('reset-box').hidden = !$('reset-box').hidden; });
+  $('reset-btn').addEventListener('click', function () {
+    if (!confirm('This erases ALL entries and loans saved in this browser. Continue?')) return;
+    try { localStorage.removeItem(K_E); localStorage.removeItem(K_L); localStorage.removeItem(K_P); } catch (e) {}
+    S.entries = []; S.loans = []; lockRec = null;
+    showLock();
+  });
+  $('lock-now').addEventListener('click', showLock);
+
+  /* ---------- tabs ---------- */
+  function setTab(t) {
+    var cash = t === 'cash';
+    $('tab-cash').hidden = !cash;
+    $('tab-debt').hidden = cash;
+    $('tab-cash-btn').setAttribute('aria-pressed', cash);
+    $('tab-debt-btn').setAttribute('aria-pressed', !cash);
+  }
+  $('tab-cash-btn').addEventListener('click', function () { setTab('cash'); });
+  $('tab-debt-btn').addEventListener('click', function () { setTab('debt'); });
+
+  /* ---------- cash book ---------- */
+  var CATS = {
+    income: ['Salary', 'Sales', 'Allowance', 'Gift', 'Loan interest', 'Other income'],
+    expense: ['Food', 'Transport', 'Rent', 'Airtime and data', 'Study', 'Church', 'Bills', 'Other expense']
+  };
+  function fillCats() {
+    $('e-cat').innerHTML = CATS[S.type].map(function (c) { return '<option>' + esc(c) + '</option>'; }).join('');
+  }
+  function setType(t) {
+    S.type = t;
+    $('t-in').setAttribute('aria-pressed', t === 'income');
+    $('t-out').setAttribute('aria-pressed', t === 'expense');
+    fillCats();
+  }
+  $('t-in').addEventListener('click', function () { setType('income'); });
+  $('t-out').addEventListener('click', function () { setType('expense'); });
+
+  $('entry-form').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var date = $('e-date').value, desc = $('e-desc').value.trim(), amt = parseFloat($('e-amt').value);
+    var err = $('e-err');
+    if (!date) { err.textContent = 'Choose a date.'; return; }
+    if (!desc) { err.textContent = 'Write a short description.'; return; }
+    if (!(amt > 0)) { err.textContent = 'Enter an amount greater than zero.'; return; }
+    err.textContent = '';
+    S.entries.push({ id: Date.now(), date: date, desc: desc, type: S.type, category: $('e-cat').value, amount: r2(amt) });
+    save(K_E, S.entries);
+    $('e-desc').value = ''; $('e-amt').value = '';
+    renderCash();
+    $('e-desc').focus();
+  });
+
+  function renderCash() {
+    var sorted = S.entries.slice().sort(function (a, b) {
+      return a.date < b.date ? -1 : a.date > b.date ? 1 : a.id - b.id;
+    });
+    var tin = 0, tout = 0, run = 0, html = '';
+    sorted.forEach(function (e) {
+      var isIn = e.type === 'income';
+      if (isIn) { tin += e.amount; run += e.amount; } else { tout += e.amount; run -= e.amount; }
+      html += '<tr><td>' + dateText(e.date) + '</td><td><strong style="font-weight:500">' + esc(e.desc) + '</strong></td><td>' + esc(e.category) + '</td>' +
+        '<td class="r in-c">' + (isIn ? money(e.amount) : '—') + '</td>' +
+        '<td class="r out-c">' + (isIn ? '—' : money(e.amount)) + '</td>' +
+        '<td class="r"><strong>' + money(run) + '</strong></td>' +
+        '<td class="r"><button class="iconbtn" type="button" data-act="del-entry" data-id="' + e.id + '" aria-label="Remove ' + esc(e.desc) + '">' + X + '</button></td></tr>';
+    });
+    if (!sorted.length) html = '<tr><td colspan="7" class="empty">No entries yet. Add your first income or expense above.</td></tr>';
+    $('cash-rows').innerHTML = html;
+    $('cash-foot').innerHTML = '<tr><td></td><td>Totals</td><td></td><td class="r in-c">' + money(tin) + '</td><td class="r out-c">' + money(tout) + '</td><td class="r">' + money(tin - tout) + '</td><td></td></tr>';
+    $('c-in').textContent = money(tin);
+    $('c-out').textContent = money(tout);
+    $('c-bal').textContent = money(tin - tout);
+    $('e-count').textContent = sorted.length === 1 ? '1 entry' : sorted.length + ' entries';
+  }
+
+  /* ---------- debtors ---------- */
+  $('loan-form').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var name = $('l-name').value.trim(), issued = $('l-issued').value, due = $('l-due').value;
+    var p = parseFloat($('l-amt').value), i = $('l-int').value === '' ? 0 : parseFloat($('l-int').value);
+    var err = $('l-err');
+    if (!name) { err.textContent = 'Write the borrower’s name.'; return; }
+    if (!issued || !due) { err.textContent = 'Choose the date lent and the due date.'; return; }
+    if (due < issued) { err.textContent = 'The due date cannot be before the date lent.'; return; }
+    if (!(p > 0)) { err.textContent = 'Enter the amount lent, greater than zero.'; return; }
+    if (!(i >= 0)) { err.textContent = 'Interest or fee cannot be negative.'; return; }
+    err.textContent = '';
+    S.loans.push({ id: Date.now(), name: name, phone: $('l-phone').value.trim(), issued: issued, due: due, principal: r2(p), interest: r2(i), paid: 0, lastContact: '' });
+    save(K_L, S.loans);
+    $('l-name').value = ''; $('l-phone').value = ''; $('l-amt').value = ''; $('l-int').value = '';
+    $('l-issued').value = today(); $('l-due').value = plusDays(30);
+    renderLoans();
+    $('l-name').focus();
+  });
+
+  function loanInfo(l) {
+    var owed = r2(l.principal + l.interest), bal = r2(owed - l.paid);
+    var diff = dayNum(l.due) - dayNum(today());
+    var o = { owed: owed, bal: bal };
+    if (bal <= 0) { o.status = 'paid'; o.text = 'Paid in full'; o.due = 'Was due ' + dateText(l.due); }
+    else if (diff < 0) { o.status = 'overdue'; o.text = 'Overdue ' + (-diff) + (diff === -1 ? ' day' : ' days'); o.due = 'Due ' + dateText(l.due); }
+    else { o.status = 'open'; o.text = diff === 0 ? 'Due today' : 'Due in ' + diff + (diff === 1 ? ' day' : ' days'); o.due = 'Due ' + dateText(l.due); }
+    o.rank = { overdue: 0, open: 1, paid: 2 }[o.status];
+    return o;
+  }
+
+  function renderLoans() {
+    var outstanding = 0, overdueAmt = 0, overdueN = 0, collected = 0;
+    var list = S.loans.map(function (l) {
+      var o = loanInfo(l);
+      if (o.bal > 0) outstanding += o.bal;
+      if (o.status === 'overdue') { overdueAmt += o.bal; overdueN++; }
+      collected += l.paid;
+      return { l: l, o: o };
+    });
+    list.sort(function (a, b) {
+      if (a.o.rank !== b.o.rank) return a.o.rank - b.o.rank;
+      return a.l.due < b.l.due ? -1 : a.l.due > b.l.due ? 1 : 0;
+    });
+    var html = '';
+    list.forEach(function (x) {
+      var l = x.l, o = x.o, nm = esc(l.name);
+      html += '<tr>' +
+        '<td><strong>' + nm + '</strong><br><span class="small">' + (l.phone ? esc(l.phone) : 'No phone saved') + '</span><br><span class="small">Lent ' + dateText(l.issued) + '</span></td>' +
+        '<td class="r">' + money(o.owed) + '</td>' +
+        '<td class="r in-c">' + money(l.paid) + '</td>' +
+        '<td class="r"><strong>' + money(Math.max(o.bal, 0)) + '</strong></td>' +
+        '<td><span class="chip ' + o.status + '">' + o.text + '</span><br><span class="small">' + o.due + '</span></td>' +
+        '<td><span class="small">' + (l.lastContact ? 'Last: ' + dateText(l.lastContact) : 'Not contacted yet') + '</span><br>' +
+        '<button class="mini" type="button" data-act="follow" data-id="' + l.id + '" aria-label="Log a follow-up with ' + nm + '">Log follow-up</button></td>' +
+        '<td><div class="pay"><input type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" id="pay-' + l.id + '" aria-label="Payment amount from ' + nm + '">' +
+        '<button type="button" data-act="pay" data-id="' + l.id + '" aria-label="Record payment from ' + nm + '">Record</button></div></td>' +
+        '<td class="r"><button class="iconbtn" type="button" data-act="del-loan" data-id="' + l.id + '" aria-label="Remove loan to ' + nm + '">' + X + '</button></td></tr>';
+    });
+    if (!list.length) html = '<tr><td colspan="8" class="empty">No loans yet. Add your first borrower above.</td></tr>';
+    $('loan-rows').innerHTML = html;
+    $('d-out').textContent = money(outstanding);
+    $('d-over').textContent = money(overdueAmt);
+    $('d-overn').textContent = overdueN === 1 ? '1 loan is past its due date' : overdueN + ' loans are past their due date';
+    $('d-col').textContent = money(collected);
+    $('l-count').textContent = list.length === 1 ? '1 loan' : list.length + ' loans';
+  }
+
+  /* ---------- clicks in the tables ---------- */
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest ? ev.target.closest('[data-act]') : null;
+    if (!b) return;
+    var id = +b.getAttribute('data-id'), act = b.getAttribute('data-act');
+    if (act === 'del-entry') {
+      S.entries = S.entries.filter(function (x) { return x.id !== id; });
+      save(K_E, S.entries); renderCash();
+    } else if (act === 'del-loan') {
+      S.loans = S.loans.filter(function (x) { return x.id !== id; });
+      save(K_L, S.loans); $('pay-err').textContent = ''; renderLoans();
+    } else if (act === 'follow') {
+      S.loans.forEach(function (x) { if (x.id === id) x.lastContact = today(); });
+      save(K_L, S.loans); renderLoans();
+    } else if (act === 'pay') {
+      var loan = S.loans.filter(function (x) { return x.id === id; })[0];
+      if (!loan) return;
+      var amt = parseFloat($('pay-' + id).value), bal = loanInfo(loan).bal, err = $('pay-err');
+      if (!(amt > 0)) { err.textContent = 'Enter a payment amount greater than zero for ' + loan.name + '.'; return; }
+      if (amt > bal + 0.001) { err.textContent = 'That payment is more than the ' + money(bal) + ' that ' + loan.name + ' still owes.'; return; }
+      err.textContent = '';
+      loan.paid = r2(loan.paid + amt);
+      save(K_L, S.loans); renderLoans();
+    }
+  });
+
+  /* ---------- backup and restore ---------- */
+  function bkMsg(t, bad) {
+    var m = $('bk-msg');
+    m.textContent = t;
+    m.style.color = bad ? 'var(--out)' : 'var(--teal)';
+  }
+  $('bk-export').addEventListener('click', function () {
+    var data = { app: 'income-expense-record', version: 1, savedAt: new Date().toISOString(), entries: S.entries, loans: S.loans };
+    var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'income-expense-backup-' + today() + '.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+    bkMsg('Backup downloaded. Keep the file somewhere safe.');
+  });
+  $('bk-import').addEventListener('click', function () { $('bk-file').click(); });
+  $('bk-file').addEventListener('change', function () {
+    var f = this.files && this.files[0];
+    var input = this;
+    if (!f) return;
+    var rd = new FileReader();
+    rd.onload = function () {
+      try {
+        var d = JSON.parse(rd.result);
+        if (!d || d.app !== 'income-expense-record' || !Array.isArray(d.entries) || !Array.isArray(d.loans)) throw new Error('bad');
+        if (!confirm('This replaces everything now on this device with the backup (' + d.entries.length + ' entries, ' + d.loans.length + ' loans). Continue?')) { input.value = ''; return; }
+        S.entries = d.entries; S.loans = d.loans;
+        save(K_E, S.entries); save(K_L, S.loans);
+        renderAll();
+        bkMsg('Backup restored.');
+      } catch (e) {
+        bkMsg('That file is not a valid backup from this app.', true);
+      }
+      input.value = '';
+    };
+    rd.readAsText(f);
+  });
+
+  /* ---------- offline support ---------- */
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function () {});
+    });
+  }
+
+  /* ---------- start ---------- */
+  function renderAll() { renderCash(); renderLoans(); }
+  $('e-date').value = today();
+  $('l-issued').value = today();
+  $('l-due').value = plusDays(30);
+  fillCats();
+  showLock();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "name": "Income and Expense Record",
+  "short_name": "Income Record",
+  "description": "Offline cash book and debtor tracker in Papua New Guinea kina.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0F2F2B",
+  "theme_color": "#0F2F2B",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
