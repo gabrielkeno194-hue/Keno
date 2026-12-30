@@ -1,10 +1,12 @@
 /* Service worker: caches the whole app so it opens with no internet.
    When you change any app file, bump VERSION so devices pick up the update. */
-var VERSION = 'v1';
+var VERSION = 'v4';
 var CACHE = 'income-expense-record-' + VERSION;
 var FILES = [
   './',
   './index.html',
+  './debtors.html',
+  './debtors.webmanifest',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',

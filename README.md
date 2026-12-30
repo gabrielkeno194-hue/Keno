@@ -1,33 +1,16 @@
-# Income and Expense Record
+# Income and Expense Record (v3)
 
-A free, offline cash book and debtor tracker (amounts in Papua New Guinea kina).
-It is a Progressive Web App: install it once and it opens with no internet.
+Offline double-entry accounts for a small loan business, in PNG kina.
 
-## What it does
-- Password lock (set on first open).
-- Cash book: income and expenses with a running balance.
-- Debtors: loans, payments, overdue status and follow-up dates.
-- Backup: download and restore all data as a file.
+Files: index.html, sw.js, manifest.webmanifest, icons/. Upload ALL of them to the repo root,
+then enable GitHub Pages (Settings > Pages > main / root). Open the https address once online,
+then Install / Add to Home Screen. It works offline afterwards.
 
-## Use it
-Open the live page once while online, then install it:
-- **Android (Chrome):** menu, then "Install app" or "Add to Home screen".
-- **iPhone (Safari):** Share, then "Add to Home Screen".
-- **Windows or Mac (Chrome or Edge):** click the install icon in the address bar.
+Passwords: Level 1 Owner (everything), Level 2 Debtors and Creditors only, Level 3 View only.
+Write down the recovery code shown at first sign-in. Download a backup regularly (Users tab).
+Records from v1/v2 are not migrated: re-enter them (start with Capital introduced).
 
-After that it works with no signal.
-
-## Publish with GitHub Pages
-1. Open the repository on GitHub, then Settings, then Pages.
-2. Under "Build and deployment", choose "Deploy from a branch".
-3. Pick the `main` branch and the folder that holds `index.html`, then Save.
-4. After a minute the page is live at `https://<your-username>.github.io/<repository>/...`.
-
-## Changing the app
-Edit `index.html`. Then open `sw.js` and change `VERSION` (for example `v1` to `v2`)
-so installed copies download the new version.
-
-## Your data
-Records are saved only inside the browser on each device (localStorage). They are not
-uploaded anywhere. Use "Download backup" now and then. The password is a simple lock,
-not strong security: someone with access to the device can still read the saved data.
+## Debtors app (debtors.html)
+A second app showing only Debtors. It shares the same records and passwords as index.html
+(same website address, same browser), so loans and payments entered there post straight into
+the main ledger and Cash at Bank. Install it separately from its own address (.../debtors.html).

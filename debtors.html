@@ -1,0 +1,1581 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Debtors – Loan Follow-up</title>
+<meta name="theme-color" content="#0F2F2B">
+<meta name="description" content="Offline double-entry accounts for a small loan business, in Papua New Guinea kina.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Debtors">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="debtors.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+:root{
+  --ground:#F3F1EA; --ink:#10231E; --muted:#4F6059; --line:#D6D9D2; --soft:#E9E7DE;
+  --hero:#0F2F2B; --teal:#0F4C45; --teal2:#17776B; --gold:#E0A83A;
+  --in:#0B65A3; --out:#B93E0B; --card:#fff;
+}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+body{margin:0;background:var(--ground);color:var(--ink);font-family:Inter,"Segoe UI",Roboto,system-ui,-apple-system,sans-serif;font-size:16px;line-height:1.5}
+h1,h2,h3{font-family:"Space Grotesk",Inter,"Segoe UI",Roboto,system-ui,-apple-system,sans-serif;margin:0}
+button{font:inherit;cursor:pointer}
+input,select{font:inherit}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 24px}
+
+/* lock screen */
+.lock{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:var(--hero)}
+.lock-card{width:100%;max-width:440px;background:var(--card);border-radius:20px;padding:36px 32px;display:flex;flex-direction:column;gap:12px;box-shadow:0 24px 60px rgba(0,0,0,.35)}
+.lock-ico{width:56px;height:56px;border-radius:16px;background:var(--hero);color:var(--gold);display:flex;align-items:center;justify-content:center}
+.eyebrow{margin:0;font-size:12px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--teal2)}
+.lock-card h1{font-size:28px;line-height:1.15}
+.muted{color:var(--muted);margin:0;font-size:15px}
+.err{margin:0;min-height:20px;color:var(--out);font-size:14px;font-weight:500}
+.ok{color:var(--teal)}
+.link{background:none;border:0;padding:8px 0;color:var(--teal);font-size:14px;font-weight:600;text-decoration:underline;align-self:flex-start}
+.panel-in{display:flex;flex-direction:column;gap:12px}
+.code{font-family:ui-monospace,Consolas,monospace;font-size:24px;letter-spacing:2px;font-weight:700;text-align:center;background:var(--soft);border-radius:12px;padding:16px 8px;user-select:all}
+.lock-card label{font-size:14px;font-weight:500}
+.lock-card input[type=password],.lock-card input[type=text]{height:44px;width:100%;padding:0 12px;border:1px solid #7C8A84;border-radius:10px;background:#fff;color:var(--ink);font-size:15px}
+
+/* hero */
+.hero{background:var(--hero);color:var(--ground);padding:32px 0 104px}
+.hero.compact{padding-bottom:36px}
+.hero .top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.hero .eyebrow{color:var(--gold)}
+.hero h1{font-size:42px;line-height:1.08;letter-spacing:-.5px;margin:10px 0 8px}
+.hero .sub{margin:0;color:#C9D6D1;max-width:680px}
+.who{display:flex;align-items:center;gap:10px}
+.badge{display:inline-block;padding:4px 12px;border-radius:999px;font-size:13px;font-weight:600;background:#1D4A44;color:#F3F1EA;border:1px solid #3C7068}
+.tabs{display:flex;gap:8px;margin-top:22px;flex-wrap:wrap}
+.tab{height:42px;padding:0 18px;border-radius:999px;border:1px solid #5C7C74;background:transparent;color:var(--ground);font-weight:600;font-size:15px}
+.tab[aria-pressed="true"]{background:var(--gold);border-color:var(--gold);color:var(--ink)}
+.ghost{height:40px;padding:0 16px;border-radius:10px;border:1px solid #5C7C74;background:transparent;color:var(--ground);font-weight:600;display:inline-flex;align-items:center;gap:8px}
+.saved{margin:14px 0 0;font-size:13px;color:#C9D6D1}
+
+/* cards */
+.body{padding-bottom:56px}
+.cards{display:flex;flex-wrap:wrap;gap:16px;margin-top:-68px}
+.cards:empty{display:none}
+.card{flex:1 1 220px;background:var(--card);border-radius:16px;padding:20px 24px;box-shadow:0 8px 24px rgba(16,35,30,.10);display:flex;flex-direction:column;gap:4px;border-top:4px solid var(--soft)}
+.card .k{font-size:14px;font-weight:500;color:var(--muted)}
+.card .v{font-family:"Space Grotesk",Inter,"Segoe UI",Roboto,system-ui,sans-serif;font-weight:600;font-size:28px;font-variant-numeric:tabular-nums}
+.card .n{font-size:13px;color:var(--muted)}
+.card.in{border-top-color:var(--in)} .card.in .v{color:var(--in)}
+.card.out{border-top-color:var(--out)} .card.out .v{color:var(--out)}
+.card.dark{background:var(--teal);border-top-color:var(--gold);box-shadow:0 8px 24px rgba(15,76,69,.35)}
+.card.dark .k,.card.dark .n{color:#D5E4DF} .card.dark .v{color:#fff}
+
+/* panels and forms */
+.panel{background:var(--card);border-radius:16px;padding:24px;margin-top:24px;box-shadow:0 4px 16px rgba(16,35,30,.06);display:flex;flex-direction:column;gap:16px}
+.panel h2{font-size:20px}
+.panel h3{font-size:16px}
+.cards + .panel,.cards + section{margin-top:24px}
+.row{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end}
+.f{display:flex;flex-direction:column;gap:6px;flex:1 1 150px}
+.f label,.f .l{font-size:14px;font-weight:500}
+.f input,.f select{height:44px;width:100%;padding:0 12px;border:1px solid #7C8A84;border-radius:10px;background:#fff;color:var(--ink);font-size:15px}
+.f input.num{text-align:right}
+.seg{display:flex;gap:8px}
+.seg button{height:44px;padding:0 18px;border-radius:10px;border:1px solid #7C8A84;background:#fff;color:var(--ink);font-weight:600}
+.seg button[aria-pressed="true"]{background:var(--teal);border-color:var(--teal);color:#fff}
+.btn{height:44px;padding:0 26px;border:0;border-radius:10px;font-weight:600;background:var(--teal);color:#fff}
+.btn:hover{background:var(--teal2)}
+.preview{margin:0;font-size:14px;color:var(--muted)}
+.note{background:#FFF7E0;border:1px solid #E7CF8E;border-radius:12px;padding:12px 16px;font-size:14px;color:#4A3B0C}
+
+/* tables */
+.sec-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px;margin:28px 0 12px}
+.sec-head h2{font-size:22px}
+.sec-head span{font-size:14px;color:var(--muted)}
+.scroll{overflow-x:auto;background:var(--card);border-radius:16px;box-shadow:0 4px 16px rgba(16,35,30,.06)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{background:var(--soft);text-align:left;font-size:13px;font-weight:600;color:#33433D;padding:12px 16px;white-space:nowrap}
+td{padding:12px 16px;border-top:1px solid #E3E5E1;vertical-align:middle}
+tfoot td,tr.tot td{background:var(--soft);font-weight:600}
+tr.sub td{font-weight:600;border-top:1px solid #C9CEC9}
+.r{text-align:right;font-variant-numeric:tabular-nums}
+.in-c{color:var(--in)} .out-c{color:var(--out)}
+.empty{padding:40px 16px;text-align:center;color:var(--muted)}
+.chip{display:inline-block;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:600}
+.chip.paid{background:#DCEBF8;color:#134A7C}
+.chip.over{background:#FBE0CE;color:#85330A}
+.chip.open{background:var(--soft);color:#33433D}
+.chip.wo{background:#EADCF3;color:#4F2470}
+.small{font-size:13px;color:var(--muted)}
+.mini{height:36px;padding:0 12px;border:1px solid #7C8A84;border-radius:8px;background:#fff;color:var(--ink);font-size:13px;font-weight:600}
+.pay{display:flex;gap:8px;align-items:center}
+.pay input{width:96px;height:44px;padding:0 10px;border:1px solid #7C8A84;border-radius:10px;text-align:right;font-size:14px}
+.pay button{height:44px;padding:0 14px;border:0;border-radius:10px;background:var(--teal);color:#fff;font-weight:600;font-size:14px}
+.acts{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.lines{font-size:13px;line-height:1.55;font-variant-numeric:tabular-nums}
+.jl{display:grid;grid-template-columns:minmax(0,2fr) 130px 130px;gap:12px;align-items:center}
+.foot{margin:20px 0 0;font-size:13px;color:var(--muted)}
+.twocol{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:24px;align-items:start}
+@media (max-width:640px){.hero h1{font-size:30px}.jl{grid-template-columns:1fr 1fr}}
+@media print{.hero,.tabs,.panel form,#lock{display:none !important}}
+</style>
+</head>
+<body>
+
+<!-- ================= LOCK SCREEN ================= -->
+<main id="lock" class="lock">
+  <form id="lock-form" class="lock-card" autocomplete="off">
+    <div class="lock-ico" aria-hidden="true">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>
+    </div>
+    <p class="eyebrow">Income and Expense Record</p>
+    <h1 id="lock-title">Welcome back</h1>
+    <p class="muted" id="lock-sub"></p>
+
+    <div class="panel-in" id="lp-login">
+      <label for="pw1">Password</label>
+      <input id="pw1" type="password" autocomplete="current-password">
+    </div>
+
+    <div class="panel-in" id="lp-setup" hidden>
+      <label for="ps1">Create your Level 1 (Owner) password</label>
+      <input id="ps1" type="password" autocomplete="new-password">
+      <label for="ps2">Confirm password</label>
+      <input id="ps2" type="password" autocomplete="new-password">
+    </div>
+
+    <div class="panel-in" id="lp-recover" hidden>
+      <label for="rc">Recovery code</label>
+      <input id="rc" type="text" placeholder="XXXX-XXXX-XXXX-XXXX" autocomplete="off">
+      <label for="pr1">New Owner password</label>
+      <input id="pr1" type="password" autocomplete="new-password">
+      <label for="pr2">Confirm new password</label>
+      <input id="pr2" type="password" autocomplete="new-password">
+    </div>
+
+    <div class="panel-in" id="lp-code" hidden>
+      <div class="code" id="code-show" aria-live="polite"></div>
+      <p class="muted">Write this code on paper and keep it safe. It is the only way to reset the Owner password if you forget it. It is shown once and cannot be looked up later.</p>
+      <label style="display:flex;gap:10px;align-items:center"><input id="code-ok" type="checkbox" style="width:20px;height:20px"> I have written it down</label>
+    </div>
+
+    <p class="err" id="lock-err" role="alert"></p>
+    <button class="btn" type="submit" id="lock-btn">Unlock</button>
+    <button class="link" type="button" id="lock-forgot">Forgot password?</button>
+    <button class="link" type="button" id="lock-back" hidden>Back to sign in</button>
+    <div id="restore-wrap" hidden style="border-top:1px solid var(--line);padding-top:12px;flex-direction:column;gap:2px">
+      <p class="muted" style="font-size:14px">Opened this from a new address, browser or device? Records saved somewhere else will not be here. Restore them from a backup file.</p>
+      <button class="link" type="button" id="lock-restore">Restore from a backup file</button>
+      <input type="file" id="lock-file" accept="application/json,.json" hidden>
+    </div>
+  </form>
+</main>
+
+<!-- ================= APP ================= -->
+<div id="app" hidden>
+  <header class="hero" id="hero">
+    <div class="wrap">
+      <div class="top">
+        <p class="eyebrow">Debtors app · linked to the main records</p>
+        <div class="who">
+          <span class="badge" id="who"></span>
+          <button class="ghost" id="lock-now" type="button">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>
+            Lock
+          </button>
+        </div>
+      </div>
+      <h1>Debtors</h1>
+      <p class="sub">Lend, collect and follow up. Everything you enter here posts straight into the main Income and Expense Record, including Cash at Bank.</p>
+      <nav class="tabs" id="tabs" aria-label="Sections"></nav>
+      <p class="saved" id="saved" role="status">Changes save automatically on this device.</p>
+    </div>
+  </header>
+
+  <div class="wrap body">
+    <div class="cards" id="cards"></div>
+
+    <!-- CASH AT BANK -->
+    <section id="p-bank" hidden>
+      <form class="panel" id="f-bank" data-perm="*">
+        <h2>Record money in or out of the bank</h2>
+        <div class="row">
+          <div class="f" style="flex:0 1 220px"><span class="l">Type</span>
+            <div class="seg"><button type="button" id="b-in" aria-pressed="true">Money in</button><button type="button" id="b-out" aria-pressed="false">Money out</button></div>
+          </div>
+          <div class="f" style="flex:0 1 160px"><label for="b-date">Date</label><input id="b-date" type="date"></div>
+          <div class="f" style="flex:2 1 220px"><label for="b-desc">Description</label><input id="b-desc" type="text" placeholder="e.g. Service fee, office rent"></div>
+          <div class="f" style="flex:1 1 220px"><label for="b-acct" id="b-acct-l">Income account</label><select id="b-acct"></select></div>
+          <div class="f" style="flex:0 1 150px"><label for="b-amt">Amount (K)</label><input id="b-amt" class="num" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00"></div>
+          <button class="btn" type="submit">Post</button>
+        </div>
+        <p class="preview">Loans, supplier payments, investments and drawings have their own tabs and also update the bank automatically.</p>
+        <p class="err" id="b-err" role="alert"></p>
+      </form>
+      <div class="sec-head"><h2>Cash at Bank ledger</h2><span id="b-count"></span></div>
+      <div id="t-bank"></div>
+    </section>
+
+    <!-- DEBTORS -->
+    <section id="p-debt" hidden>
+      <form class="panel" id="f-debt" data-perm="debtor.add">
+        <h2>Lend money (new debtor)</h2>
+        <div class="row">
+          <div class="f" style="flex:2 1 200px"><label for="d-name">Borrower name</label><input id="d-name" type="text"></div>
+          <div class="f" style="flex:1 1 150px"><label for="d-phone">Phone (optional)</label><input id="d-phone" type="tel"></div>
+          <div class="f" style="flex:0 1 160px"><label for="d-date">Date lent</label><input id="d-date" type="date"></div>
+          <div class="f" style="flex:0 1 160px"><label for="d-due">Due date</label><input id="d-due" type="date"></div>
+          <div class="f" style="flex:0 1 140px"><label for="d-amt">Amount lent (K)</label><input id="d-amt" class="num" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00"></div>
+          <div class="f" style="flex:0 1 130px"><label for="d-rate">Interest (%)</label><input id="d-rate" class="num" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0"></div>
+          <button class="btn" type="submit">Lend</button>
+        </div>
+        <p class="preview" id="d-prev">Interest is a percentage of the amount lent, for the whole loan period.</p>
+        <p class="err" id="d-err" role="alert"></p>
+      </form>
+      <div class="sec-head"><h2>Debtors</h2><span id="d-count"></span></div>
+      <p class="err" id="d-pay-err" role="alert" style="margin-bottom:8px"></p>
+      <div id="t-debt"></div>
+      <p class="foot">Payments are applied to interest first, then to the amount lent. Interest is earned day by day up to the due date. Overdue loans are listed first.</p>
+    </section>
+
+    <!-- CREDITORS -->
+    <section id="p-cred" hidden>
+      <form class="panel" id="f-cred" data-perm="creditor.add">
+        <h2>Record a bill or invoice you owe (creditor)</h2>
+        <div class="row">
+          <div class="f" style="flex:2 1 200px"><label for="c-name">Supplier</label><input id="c-name" type="text"></div>
+          <div class="f" style="flex:2 1 200px"><label for="c-desc">What it is for</label><input id="c-desc" type="text" placeholder="e.g. Office rent for December"></div>
+          <div class="f" style="flex:1 1 200px"><label for="c-acct">Expense account</label><select id="c-acct"></select></div>
+          <div class="f" style="flex:0 1 160px"><label for="c-date">Invoice date</label><input id="c-date" type="date"></div>
+          <div class="f" style="flex:0 1 160px"><label for="c-due">Due date</label><input id="c-due" type="date"></div>
+          <div class="f" style="flex:0 1 140px"><label for="c-amt">Amount (K)</label><input id="c-amt" class="num" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00"></div>
+          <button class="btn" type="submit">Record bill</button>
+        </div>
+        <p class="err" id="c-err" role="alert"></p>
+      </form>
+      <div class="sec-head"><h2>Creditors</h2><span id="c-count"></span></div>
+      <p class="err" id="c-pay-err" role="alert" style="margin-bottom:8px"></p>
+      <div id="t-cred"></div>
+    </section>
+
+    <!-- INVESTMENTS -->
+    <section id="p-inv" hidden>
+      <div class="twocol" data-perm="*">
+        <form class="panel" id="f-ibuy" style="margin-top:24px">
+          <h3>Buy an investment</h3>
+          <div class="f"><label for="i-name">Name (e.g. shares, term deposit)</label><input id="i-name" type="text"></div>
+          <div class="row">
+            <div class="f"><label for="i-date">Date</label><input id="i-date" type="date"></div>
+            <div class="f"><label for="i-amt">Cost (K)</label><input id="i-amt" class="num" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00"></div>
+          </div>
+          <button class="btn" type="submit">Buy</button>
+          <p class="err" id="i-err" role="alert"></p>
+        </form>
+        <form class="panel" id="f-iinc" style="margin-top:24px">
+          <h3>Income received (dividend or interest)</h3>
+          <div class="f"><label for="ii-sel">Investment</label><select id="ii-sel"></select></div>
+          <div class="row">
+            <div class="f"><label for="ii-date">Date</label><input id="ii-date" type="date"></div>
+            <div class="f"><label for="ii-amt">Amount (K)</label><input id="ii-amt" class="num" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00"></div>
+          </div>
+          <button class="btn" type="submit">Record income</button>
+          <p class="err" id="ii-err" role="alert"></p>
+        </form>
+        <form class="panel" id="f-isell" style="margin-top:24px">
+          <h3>Sell an investment</h3>
+          <div class="f"><label for="is-sel">Investment</label><select id="is-sel"></select></div>
+          <div class="row">
+            <div class="f"><label for="is-date">Date</label><input id="is-date" type="date"></div>
+            <div class="f"><label for="is-amt">Sale proceeds (K)</label><input id="is-amt" class="num" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00"></div>
+          </div>
+          <button class="btn" type="submit">Sell</button>
+          <p class="err" id="is-err" role="alert"></p>
+        </form>
+      </div>
+      <div class="sec-head"><h2>Investments</h2><span id="i-count"></span></div>
+      <div id="t-inv"></div>
+    </section>
+
+    <!-- DRAWINGS AND CAPITAL -->
+    <section id="p-eq" hidden>
+      <form class="panel" id="f-eq" data-perm="*">
+        <h2>Drawings and capital</h2>
+        <div class="row">
+          <div class="f" style="flex:0 1 300px"><span class="l">Type</span>
+            <div class="seg"><button type="button" id="q-cap" aria-pressed="true">Capital introduced</button><button type="button" id="q-draw" aria-pressed="false">Drawings</button></div>
+          </div>
+          <div class="f" style="flex:0 1 160px"><label for="q-date">Date</label><input id="q-date" type="date"></div>
+          <div class="f" style="flex:2 1 220px"><label for="q-desc">Description</label><input id="q-desc" type="text" placeholder="e.g. Opening bank balance, owner withdrawal"></div>
+          <div class="f" style="flex:0 1 150px"><label for="q-amt">Amount (K)</label><input id="q-amt" class="num" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00"></div>
+          <button class="btn" type="submit">Post</button>
+        </div>
+        <p class="preview">Capital is money you put in. Drawings is money you take out for yourself. Drawings is not an expense.</p>
+        <p class="err" id="q-err" role="alert"></p>
+      </form>
+      <div class="sec-head"><h2>Capital and drawings</h2><span id="q-count"></span></div>
+      <div id="t-eq"></div>
+    </section>
+
+    <!-- LIABILITIES -->
+    <section id="p-loan" hidden>
+      <form class="panel" id="f-loan" data-perm="*">
+        <h2>Borrow money (loan payable)</h2>
+        <div class="row">
+          <div class="f" style="flex:2 1 200px"><label for="l-name">Lender</label><input id="l-name" type="text"></div>
+          <div class="f" style="flex:0 1 160px"><label for="l-date">Date received</label><input id="l-date" type="date"></div>
+          <div class="f" style="flex:0 1 160px"><label for="l-due">Repay by</label><input id="l-due" type="date"></div>
+          <div class="f" style="flex:0 1 140px"><label for="l-amt">Amount (K)</label><input id="l-amt" class="num" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00"></div>
+          <div class="f" style="flex:0 1 130px"><label for="l-rate">Interest (%)</label><input id="l-rate" class="num" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0"></div>
+          <button class="btn" type="submit">Borrow</button>
+        </div>
+        <p class="preview" id="l-prev">Interest is a percentage of the amount borrowed, for the whole loan period.</p>
+        <p class="err" id="l-err" role="alert"></p>
+      </form>
+      <div class="sec-head"><h2>Loans payable</h2><span id="l-count"></span></div>
+      <p class="err" id="l-pay-err" role="alert" style="margin-bottom:8px"></p>
+      <div id="t-loan"></div>
+      <p class="foot">Repayments are applied to interest first, then to the amount borrowed. Interest is charged day by day up to the repay-by date.</p>
+    </section>
+
+    <!-- JOURNAL -->
+    <section id="p-jrn" hidden>
+      <form class="panel" id="f-jrn" data-perm="*">
+        <h2>General journal (adjustments)</h2>
+        <p class="preview">For adjustments such as an allowance for doubtful debts. Total debits must equal total credits. Debtors, creditors, loans and investments are posted from their own tabs.</p>
+        <div class="row">
+          <div class="f" style="flex:0 1 160px"><label for="j-date">Date</label><input id="j-date" type="date"></div>
+          <div class="f" style="flex:3 1 300px"><label for="j-desc">Description</label><input id="j-desc" type="text"></div>
+        </div>
+        <div id="j-lines" style="display:flex;flex-direction:column;gap:10px"></div>
+        <p class="preview" id="j-tot"></p>
+        <div><button class="btn" type="submit">Post journal</button></div>
+        <p class="err" id="j-err" role="alert"></p>
+      </form>
+      <div class="sec-head"><h2>All journal entries</h2><span id="j-count"></span></div>
+      <div id="t-jrn"></div>
+      <p class="foot">Entries are never deleted. To correct a mistake, press Reverse and post the right entry again.</p>
+    </section>
+
+    <!-- REPORTS -->
+    <section id="p-rep" hidden>
+      <div class="panel">
+        <h2>Financial reports</h2>
+        <div class="row">
+          <div class="f" style="flex:0 1 180px"><label for="r-from">From</label><input id="r-from" type="date"></div>
+          <div class="f" style="flex:0 1 180px"><label for="r-to">To (as at)</label><input id="r-to" type="date"></div>
+          <button class="mini" type="button" id="r-print" style="height:44px;padding:0 18px">Print</button>
+        </div>
+        <p class="preview">The income statement covers the period. The trial balance and balance sheet are as at the "To" date.</p>
+      </div>
+      <div id="rep-out"></div>
+    </section>
+
+    <!-- CHART OF ACCOUNTS -->
+    <section id="p-coa" hidden>
+      <div class="panel"><h2>Chart of accounts</h2>
+        <p class="preview">Five groups: 1xxx Assets, 2xxx Liabilities, 3xxx Equity, 4xxx Income, 5xxx Expenses. Debit and credit balances always equal.</p>
+        <div id="t-coa"></div>
+      </div>
+      <div class="panel"><h2>Where each transaction goes</h2><div id="t-guide"></div></div>
+      <div class="panel"><h2>Getting started</h2>
+        <ol style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:15px">
+          <li>Open <strong>Drawings</strong>, choose <em>Capital introduced</em> and enter your opening bank balance <strong>plus</strong> any loans you already have out to borrowers, dated on the day you start.</li>
+          <li>Open <strong>Debtors</strong> and add each loan already out, with its original date and interest percentage. Each one takes its amount out of the bank, so the bank ends at the right balance.</li>
+          <li>Record new loans, payments, bills and cash movements as they happen.</li>
+          <li>At month end open <strong>Reports</strong> and check the trial balance agrees and the balance sheet balances.</li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- USERS -->
+    <section id="p-usr" hidden>
+      <div class="panel"><h2>Passwords and access levels</h2>
+        <div class="scroll" style="box-shadow:none"><table style="min-width:640px"><thead><tr><th>Level</th><th>Who</th><th>Can do</th><th>Password</th></tr></thead><tbody>
+          <tr><td><strong>Level 1</strong></td><td>Owner (you)</td><td>Sees everything and makes all changes, including reversals, write-offs, passwords and backups.</td><td id="us-owner"></td></tr>
+          <tr><td><strong>Level 2</strong></td><td>Debtors and creditors clerk</td><td>Sees and updates only Debtors and Creditors: new loans, payments received, follow-ups, bills and bill payments. Cannot reverse, write off or see the rest.</td><td id="us-clerk"></td></tr>
+          <tr><td><strong>Level 3</strong></td><td>View only</td><td>Sees all accounts and reports. Cannot change anything.</td><td id="us-viewer"></td></tr>
+        </tbody></table></div>
+      </div>
+      <div class="twocol">
+        <form class="panel" id="f-u2"><h3>Level 2 password</h3>
+          <div class="f"><label for="u2a">New password</label><input id="u2a" type="password" autocomplete="new-password"></div>
+          <div class="f"><label for="u2b">Confirm</label><input id="u2b" type="password" autocomplete="new-password"></div>
+          <div class="row"><button class="btn" type="submit">Save</button><button class="mini" type="button" id="u2-rm" style="height:44px;padding:0 16px">Turn off</button></div>
+          <p class="err" id="u2-err" role="alert"></p>
+        </form>
+        <form class="panel" id="f-u3"><h3>Level 3 password</h3>
+          <div class="f"><label for="u3a">New password</label><input id="u3a" type="password" autocomplete="new-password"></div>
+          <div class="f"><label for="u3b">Confirm</label><input id="u3b" type="password" autocomplete="new-password"></div>
+          <div class="row"><button class="btn" type="submit">Save</button><button class="mini" type="button" id="u3-rm" style="height:44px;padding:0 16px">Turn off</button></div>
+          <p class="err" id="u3-err" role="alert"></p>
+        </form>
+        <form class="panel" id="f-u1"><h3>Change your Level 1 password</h3>
+          <div class="f"><label for="u1a">New password</label><input id="u1a" type="password" autocomplete="new-password"></div>
+          <div class="f"><label for="u1b">Confirm</label><input id="u1b" type="password" autocomplete="new-password"></div>
+          <button class="btn" type="submit" style="align-self:flex-start">Change</button>
+          <p class="err" id="u1-err" role="alert"></p>
+        </form>
+      </div>
+      <div class="panel"><h2>Recovery code and backup</h2>
+        <p class="muted">Each password must be different. A new recovery code replaces the old one and is shown once.</p>
+        <div class="row">
+          <button class="mini" type="button" id="u-newcode" style="height:44px;padding:0 16px">Make a new recovery code</button>
+          <button class="btn" type="button" id="bk-export">Download backup</button>
+          <button class="mini" type="button" id="bk-import" style="height:44px;padding:0 18px">Restore from backup</button>
+          <input type="file" id="bk-file" accept="application/json,.json" hidden>
+        </div>
+        <div class="code" id="u-code" hidden></div>
+        <p class="err" id="bk-msg" role="status" style="color:var(--teal)"></p>
+        <p class="note">Your records live only on this device. Download a backup regularly. These passwords control what the app shows, but everyone using this same browser shares one storage area, so this is a working lock and not bank-grade security.</p>
+      </div>
+    </section>
+
+    <p class="foot" id="foot">Everything is saved on this device only. Amounts are in Papua New Guinea kina (K).</p>
+  </div>
+</div>
+
+<script>window.APP_ONLY="debt";</script>
+<script>
+(function () {
+  'use strict';
+
+  /* =====================================================
+     Storage
+     ===================================================== */
+  var K = { data: 'ier2.data', auth: 'ier2.auth', oldLock: 'income-expense-record.lock' };
+
+  function loadObj(k) {
+    try { var v = JSON.parse(localStorage.getItem(k)); return v && typeof v === 'object' ? v : null; } catch (e) { return null; }
+  }
+  function blankData() { return { v: 2, seq: 1, jn: 1, journal: [], debtors: [], creditors: [], loans: [], invs: [] }; }
+  var D = loadObj(K.data) || blankData();
+  var AUTH = loadObj(K.auth);
+  var ROLE = null;
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function stamp(ok) {
+    var el = $('saved');
+    if (!el) return;
+    if (ok) {
+      el.textContent = 'Saved automatically at ' + new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) + '.';
+      el.style.color = '';
+    } else {
+      el.textContent = 'Could not save in this browser (storage blocked or full). Download a backup now.';
+      el.style.color = '#FFB48A';
+    }
+  }
+  function save() {
+    try { localStorage.setItem(K.data, JSON.stringify(D)); stamp(true); return true; }
+    catch (e) { stamp(false); return false; }
+  }
+  function saveAuth() {
+    try { localStorage.setItem(K.auth, JSON.stringify(AUTH)); return true; } catch (e) { return false; }
+  }
+  function nid() { return D.seq++; }
+
+  /* =====================================================
+     Helpers
+     ===================================================== */
+  function pad2(n) { return String(n).padStart(2, '0'); }
+  function ymd(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+  function today() { return ymd(new Date()); }
+  function plusDays(n) { var d = new Date(); d.setDate(d.getDate() + n); return ymd(d); }
+  function dayNum(s) { var a = String(s).split('-'); return Math.round(Date.UTC(+a[0], +a[1] - 1, +a[2]) / 86400000); }
+  function r2(n) { return Math.round((n + 1e-9) * 100) / 100; }
+  function money(n) {
+    n = r2(n);
+    var s = 'K ' + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return n < 0 ? '\u2212' + s : s;
+  }
+  function amt(n) { return Math.abs(n) < 0.005 ? '\u2014' : money(n); }
+  function dateText(s) {
+    var a = String(s).split('-');
+    if (a.length !== 3) return s;
+    return new Date(+a[0], +a[1] - 1, +a[2]).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+  }
+  function num(id) { var v = parseFloat($(id).value); return isNaN(v) ? NaN : v; }
+  function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+  function setText(id, t) { $(id).textContent = t; }
+
+  /* =====================================================
+     Chart of accounts
+     ===================================================== */
+  var TYPES = { A: 'Asset', L: 'Liability', E: 'Equity', I: 'Income', X: 'Expense' };
+  var CHART = [
+    { c: '1000', n: 'Cash at Bank', t: 'A', use: 'Every receipt and payment goes through here. It should agree with your bank statement.' },
+    { c: '1100', n: 'Debtors (Loans Receivable)', t: 'A', ctl: 1, use: 'Money you have lent out and not yet received back (the amount lent).' },
+    { c: '1110', n: 'Interest Receivable', t: 'A', ctl: 1, use: 'Interest earned on loans but not yet paid by the borrower.' },
+    { c: '1120', n: 'Allowance for Doubtful Debts', t: 'A', contra: 1, use: 'Your estimate of loans you may not recover. It reduces Debtors. Post by journal.' },
+    { c: '1200', n: 'Investments', t: 'A', ctl: 1, use: 'Shares, term deposits and similar, kept at cost.' },
+    { c: '2000', n: 'Creditors (Accounts Payable)', t: 'L', ctl: 1, use: 'Bills and invoices you owe to suppliers.' },
+    { c: '2100', n: 'Loans Payable', t: 'L', ctl: 1, use: 'Money you have borrowed (the amount borrowed).' },
+    { c: '2110', n: 'Interest Payable', t: 'L', ctl: 1, use: 'Interest on your borrowings that is owed but not yet paid.' },
+    { c: '3000', n: "Owner's Capital", t: 'E', use: 'Money you put into the business.' },
+    { c: '3100', n: 'Drawings', t: 'E', contra: 1, use: 'Money you take out for yourself. It is not an expense.' },
+    { c: '4000', n: 'Interest Income', t: 'I', ctl: 1, use: 'Interest earned on loans you have issued.' },
+    { c: '4100', n: 'Fee and Other Income', t: 'I', man: 'r', use: 'Loan fees, service charges and other income received.' },
+    { c: '4200', n: 'Investment Income', t: 'I', ctl: 1, use: 'Dividends and interest received on investments.' },
+    { c: '4300', n: 'Gain on Sale of Investments', t: 'I', ctl: 1, use: 'Profit when an investment is sold for more than it cost.' },
+    { c: '5000', n: 'Bad Debts Expense', t: 'X', use: 'Loans written off as not recoverable, and the doubtful debts estimate.' },
+    { c: '5100', n: 'Interest Expense', t: 'X', ctl: 1, use: 'Interest on money you have borrowed.' },
+    { c: '5200', n: 'Rent', t: 'X', man: 'p', use: 'Office or shop rent.' },
+    { c: '5210', n: 'Wages and Salaries', t: 'X', man: 'p', use: 'Pay to staff.' },
+    { c: '5220', n: 'Transport', t: 'X', man: 'p', use: 'Fuel, fares and vehicle costs.' },
+    { c: '5230', n: 'Airtime and Data', t: 'X', man: 'p', use: 'Phone credit and internet.' },
+    { c: '5240', n: 'Utilities', t: 'X', man: 'p', use: 'Electricity, water and similar bills.' },
+    { c: '5250', n: 'Office and Admin', t: 'X', man: 'p', use: 'Stationery, printing, licences and general admin.' },
+    { c: '5260', n: 'Bank Charges', t: 'X', man: 'p', use: 'Fees the bank charges you.' },
+    { c: '5270', n: 'Other Expenses', t: 'X', man: 'p', use: 'Anything that fits nowhere else.' },
+    { c: '5300', n: 'Loss on Sale of Investments', t: 'X', ctl: 1, use: 'Loss when an investment is sold for less than it cost.' }
+  ];
+  var ACC = {};
+  CHART.forEach(function (a) { ACC[a.c] = a; });
+  function accName(c) { return ACC[c] ? ACC[c].n : c; }
+  function normalDr(a) { return (a.t === 'A' || a.t === 'X') ? !a.contra : !!a.contra && a.t === 'E'; }
+  function isExpenseAcct(c) { return ACC[c] && ACC[c].t === 'X'; }
+
+  var GUIDE = [
+    ['You put money into the business', '1000 Cash at Bank', '3000 Owner\u2019s Capital'],
+    ['You lend money to a borrower', '1100 Debtors', '1000 Cash at Bank'],
+    ['Interest is earned as time passes', '1110 Interest Receivable', '4000 Interest Income'],
+    ['A borrower pays you', '1000 Cash at Bank', '1110 Interest Receivable first, then 1100 Debtors'],
+    ['A loan cannot be recovered', '5000 Bad Debts Expense', '1100 Debtors and 1110 Interest Receivable'],
+    ['Estimate of loans you may not recover', '5000 Bad Debts Expense', '1120 Allowance for Doubtful Debts'],
+    ['A supplier bill arrives', '52xx the matching expense', '2000 Creditors'],
+    ['You pay a supplier', '2000 Creditors', '1000 Cash at Bank'],
+    ['You pay an expense in cash', '52xx the matching expense', '1000 Cash at Bank'],
+    ['You receive a fee or other income', '1000 Cash at Bank', '4100 Fee and Other Income'],
+    ['You borrow money', '1000 Cash at Bank', '2100 Loans Payable'],
+    ['Interest on your borrowing builds up', '5100 Interest Expense', '2110 Interest Payable'],
+    ['You repay a loan', '2110 Interest Payable first, then 2100 Loans Payable', '1000 Cash at Bank'],
+    ['You buy an investment', '1200 Investments', '1000 Cash at Bank'],
+    ['You sell an investment at a profit (loss)', '1000 Cash at Bank (and 5300 for a loss)', '1200 Investments (and 4300 for a gain)'],
+    ['Dividend or interest from an investment', '1000 Cash at Bank', '4200 Investment Income'],
+    ['You take money for yourself', '3100 Drawings', '1000 Cash at Bank']
+  ];
+
+  /* =====================================================
+     Ledger
+     ===================================================== */
+  function net(code, o) {
+    o = o || {};
+    var t = 0;
+    D.journal.forEach(function (e) {
+      if (o.to && e.date > o.to) return;
+      if (o.from && e.date < o.from) return;
+      if (o.kind && e.kind !== o.kind) return;
+      if (o.notKind && e.kind === o.notKind) return;
+      e.lines.forEach(function (l) {
+        if (l.a !== code) return;
+        if (o.s && l.s !== o.s) return;
+        t += (l.dr || 0) - (l.cr || 0);
+      });
+    });
+    return r2(t);
+  }
+
+  function post(o) {
+    var dr = 0, cr = 0, ls = [];
+    o.lines.forEach(function (l) {
+      var a = r2(l.dr || 0), b = r2(l.cr || 0);
+      if (a || b) { ls.push({ a: l.a, dr: a, cr: b, s: l.s || '' }); dr += a; cr += b; }
+    });
+    if (ls.length < 2 || Math.abs(dr - cr) > 0.004) throw new Error('The entry does not balance.');
+    var e = { id: nid(), no: D.jn++, date: o.date, desc: o.desc, kind: o.kind, lines: ls, by: o.by || ROLE || 'system', at: new Date().toISOString() };
+    if (o.reverses) e.reverses = o.reverses;
+    D.journal.push(e);
+    return e;
+  }
+
+  function reversedMap() {
+    var m = {};
+    D.journal.forEach(function (e) { if (e.reverses) m[e.reverses] = e.no; });
+    return m;
+  }
+
+  function bankBal() { return net('1000'); }
+  function bankOK(out) {
+    if (bankBal() - out >= -0.004) return true;
+    return confirm('This will take Cash at Bank below zero (' + money(bankBal() - out) + '). Continue anyway?');
+  }
+
+  /* fraction of a loan period that has passed, 0 to 1 */
+  function frac(from, to, asOf) {
+    var total = dayNum(to) - dayNum(from);
+    if (total <= 0) return 1;
+    var f = (dayNum(asOf) - dayNum(from)) / total;
+    return f < 0 ? 0 : f > 1 ? 1 : f;
+  }
+
+  /* ---------- debtors ---------- */
+  function dInfo(d) {
+    var s = 'd:' + d.id;
+    var prin = net('1100', { s: s }), intr = net('1110', { s: s });
+    var acc = -net('4000', { s: s });
+    var woAmt = -(net('1100', { s: s, kind: 'dwo' }) + net('1110', { s: s, kind: 'dwo' }));
+    var written = woAmt > 0.004;
+    var issued = net('1100', { s: s, kind: 'dissue' });
+    var total = r2(d.principal * d.rate / 100);
+    var unacc = written ? 0 : Math.max(0, r2(total - acc));
+    var remaining = r2(prin + intr + unacc);
+    var received = net('1000', { s: s, notKind: 'dissue' });
+    var status = issued < 0.004 ? 'void' : written ? 'wo' : remaining <= 0.004 ? 'paid' : d.due < today() ? 'over' : 'open';
+    return { prin: prin, intr: intr, acc: acc, total: total, unacc: unacc, remaining: remaining, received: received, written: written, status: status };
+  }
+  function accrueDebtor(d, asOf) {
+    var i = dInfo(d);
+    if (i.written || i.status === 'void') return;
+    var delta = r2(i.total * frac(d.issued, d.due, asOf) - i.acc);
+    if (delta > 0.004) {
+      var s = 'd:' + d.id;
+      post({ date: asOf, desc: 'Interest earned to date \u2013 ' + d.name, kind: 'dacc', by: 'system', lines: [{ a: '1110', dr: delta, s: s }, { a: '4000', cr: delta, s: s }] });
+    }
+  }
+  function accrueExtraDebtor(d, date, extra) {
+    var s = 'd:' + d.id;
+    post({ date: date, desc: 'Interest earned on settlement \u2013 ' + d.name, kind: 'dacc', by: 'system', lines: [{ a: '1110', dr: extra, s: s }, { a: '4000', cr: extra, s: s }] });
+  }
+
+  /* ---------- creditors ---------- */
+  function cInfo(c) {
+    var s = 'c:' + c.id;
+    var bal = -net('2000', { s: s });
+    var invoiced = -net('2000', { s: s, kind: 'cinv' });
+    var paid = -net('1000', { s: s });
+    var status = invoiced < 0.004 ? 'void' : bal <= 0.004 ? 'paid' : c.due < today() ? 'over' : 'open';
+    return { bal: r2(bal), paid: r2(paid), status: status };
+  }
+
+  /* ---------- loans payable ---------- */
+  function lInfo(l) {
+    var s = 'l:' + l.id;
+    var prin = -net('2100', { s: s }), intr = -net('2110', { s: s });
+    var acc = net('5100', { s: s });
+    var borrowed = -net('2100', { s: s, kind: 'lborrow' });
+    var total = r2(l.principal * l.rate / 100);
+    var unacc = Math.max(0, r2(total - acc));
+    var remaining = r2(prin + intr + unacc);
+    var repaid = -net('1000', { s: s, notKind: 'lborrow' });
+    var status = borrowed < 0.004 ? 'void' : remaining <= 0.004 ? 'paid' : l.due < today() ? 'over' : 'open';
+    return { prin: prin, intr: intr, acc: acc, total: total, unacc: unacc, remaining: remaining, repaid: repaid, status: status };
+  }
+  function accrueLoan(l, asOf) {
+    var i = lInfo(l);
+    if (i.status === 'void') return;
+    var delta = r2(i.total * frac(l.date, l.due, asOf) - i.acc);
+    if (delta > 0.004) {
+      var s = 'l:' + l.id;
+      post({ date: asOf, desc: 'Interest accrued to date \u2013 ' + l.lender, kind: 'lacc', by: 'system', lines: [{ a: '5100', dr: delta, s: s }, { a: '2110', cr: delta, s: s }] });
+    }
+  }
+
+  /* ---------- investments ---------- */
+  function iInfo(v) {
+    var s = 'i:' + v.id;
+    var cost = net('1200', { s: s });
+    var bought = net('1200', { s: s, kind: 'ibuy' });
+    var inc = -net('4200', { s: s });
+    var gain = -net('4300', { s: s }) - net('5300', { s: s });
+    var status = bought < 0.004 ? 'void' : cost > 0.004 ? 'held' : 'sold';
+    return { cost: cost, bought: bought, inc: inc, gain: r2(gain), status: status };
+  }
+
+  function accrueAll() {
+    var t = today(), n = D.journal.length;
+    D.debtors.forEach(function (d) { accrueDebtor(d, t); });
+    D.loans.forEach(function (l) { accrueLoan(l, t); });
+    if (D.journal.length !== n) save();
+  }
+
+  /* =====================================================
+     Roles
+     ===================================================== */
+  var PERMS = {
+    owner: ['*'],
+    clerk: ['debtor.add', 'debtor.pay', 'debtor.follow', 'creditor.add', 'creditor.pay'],
+    viewer: []
+  };
+  var ROLE_NAME = { owner: 'Level 1 \u00B7 Owner', clerk: 'Level 2 \u00B7 Debtors and Creditors', viewer: 'Level 3 \u00B7 View only' };
+  var TABS = [
+    { id: 'bank', label: 'Cash at Bank', roles: ['owner', 'viewer'] },
+    { id: 'debt', label: 'Debtors', roles: ['owner', 'clerk', 'viewer'] },
+    { id: 'cred', label: 'Creditors', roles: ['owner', 'clerk', 'viewer'] },
+    { id: 'inv', label: 'Investments', roles: ['owner', 'viewer'] },
+    { id: 'eq', label: 'Drawings', roles: ['owner', 'viewer'] },
+    { id: 'loan', label: 'Liabilities', roles: ['owner', 'viewer'] },
+    { id: 'jrn', label: 'Journal', roles: ['owner', 'viewer'] },
+    { id: 'rep', label: 'Reports', roles: ['owner', 'viewer'] },
+    { id: 'coa', label: 'Chart of Accounts', roles: ['owner', 'viewer'] },
+    { id: 'usr', label: 'Users', roles: ['owner'] }
+  ];
+  if (window.APP_ONLY) TABS = TABS.filter(function (t) { return t.id === window.APP_ONLY; });
+  var TAB = 'debt';
+  function can(p) {
+    var a = PERMS[ROLE] || [];
+    return a.indexOf('*') >= 0 || a.indexOf(p) >= 0;
+  }
+  function applyPerms() {
+    var els = document.querySelectorAll('[data-perm]');
+    for (var i = 0; i < els.length; i++) els[i].hidden = !can(els[i].getAttribute('data-perm'));
+  }
+
+  /* =====================================================
+     Sign-in
+     ===================================================== */
+  function sha(str) {
+    if (window.crypto && crypto.subtle && window.TextEncoder) {
+      return crypto.subtle.digest('SHA-256', new TextEncoder().encode(str)).then(function (b) {
+        return Array.from(new Uint8Array(b)).map(function (x) { return x.toString(16).padStart(2, '0'); }).join('');
+      });
+    }
+    var h = 5381;
+    for (var i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0;
+    return Promise.resolve('d' + h);
+  }
+  function randHex(n) {
+    var a = new Uint8Array(n);
+    if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(a);
+    else for (var i = 0; i < n; i++) a[i] = Math.floor(Math.random() * 256);
+    return Array.from(a).map(function (x) { return x.toString(16).padStart(2, '0'); }).join('');
+  }
+  function makeCode() {
+    var al = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', a = new Uint8Array(16), s = '';
+    if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(a);
+    else for (var i = 0; i < 16; i++) a[i] = Math.floor(Math.random() * 256);
+    for (var j = 0; j < 16; j++) { s += al[a[j] % al.length]; if (j % 4 === 3 && j < 15) s += '-'; }
+    return s;
+  }
+  function normCode(c) { return String(c).toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+  function pwHash(pw) { return sha(AUTH.salt + ':' + pw); }
+  function codeHash(code) { return sha(AUTH.salt + ':rec:' + normCode(code)); }
+
+  var MODE = 'login', PENDING = null;
+  function lockErr(m) { setText('lock-err', m || ''); }
+
+  function setMode(m) {
+    MODE = m;
+    ['login', 'setup', 'recover', 'code'].forEach(function (x) { $('lp-' + x).hidden = x !== m; });
+    lockErr('');
+    var t = { login: 'Welcome back', setup: 'Create your password', recover: 'Reset the Owner password', code: 'Save your recovery code' };
+    var s = {
+      login: 'Enter your password to open your records. Your password decides what you can see and change.',
+      setup: 'This first password is Level 1 (Owner): full access. You can add Level 2 and Level 3 passwords later.',
+      recover: 'Enter the recovery code you wrote down and choose a new Owner password. Your records stay as they are.',
+      code: 'One last step before you start.'
+    };
+    setText('lock-title', t[m]);
+    setText('lock-sub', s[m]);
+    setText('lock-btn', { login: 'Unlock', setup: 'Create password', recover: 'Reset password', code: 'Continue' }[m]);
+    $('lock-forgot').hidden = m !== 'login';
+    $('lock-back').hidden = m !== 'recover';
+    $('restore-wrap').hidden = m !== 'setup';
+    $('restore-wrap').style.display = m === 'setup' ? 'flex' : 'none';
+    var first = { login: 'pw1', setup: 'ps1', recover: 'rc', code: 'code-ok' }[m];
+    ['pw1', 'ps1', 'ps2', 'rc', 'pr1', 'pr2'].forEach(function (id) { $(id).value = ''; });
+    $('code-ok').checked = false;
+    setTimeout(function () { $(first).focus(); }, 0);
+  }
+
+  function showLock(msg) {
+    ROLE = null;
+    $('app').hidden = true;
+    $('lock').hidden = false;
+    setMode(AUTH ? 'login' : 'setup');
+    if (msg) setText('lock-sub', msg);
+  }
+
+  function beginCode(role) {
+    var code = makeCode();
+    codeHash(code).then(function (h) {
+      AUTH.rec = h;
+      delete AUTH.needCode;
+      saveAuth();
+      PENDING = role;
+      setMode('code');
+      setText('code-show', code);
+    });
+  }
+
+  function enter(role) {
+    ROLE = role;
+    $('lock').hidden = true;
+    $('app').hidden = false;
+    if (role !== 'viewer') accrueAll();
+    var tabs = TABS.filter(function (t) { return t.roles.indexOf(role) >= 0; });
+    TAB = tabs.some(function (t) { return t.id === 'debt'; }) ? 'debt' : tabs[0].id;
+    if (role === 'owner' && !window.APP_ONLY) TAB = 'bank';
+    setText('who', ROLE_NAME[role]);
+    buildTabs();
+    fillSelects();
+    applyPerms();
+    show(TAB);
+    var sv = $('saved');
+    sv.textContent = 'Your saved records are loaded: ' + plural(D.journal.length, 'journal entry', 'journal entries') + '. Changes save automatically.';
+    sv.style.color = '';
+    window.scrollTo(0, 0);
+    resetIdle();
+  }
+
+  $('lock-form').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    if (MODE === 'login') {
+      var pw = $('pw1').value;
+      if (!pw) { lockErr('Type your password.'); return; }
+      pwHash(pw).then(function (h) {
+        var role = h === AUTH.owner ? 'owner' : (AUTH.clerk && h === AUTH.clerk) ? 'clerk' : (AUTH.viewer && h === AUTH.viewer) ? 'viewer' : null;
+        if (!role) { lockErr('Wrong password. Try again.'); $('pw1').select(); return; }
+        if (role === 'owner' && (AUTH.needCode || !AUTH.rec)) beginCode('owner');
+        else enter(role);
+      });
+    } else if (MODE === 'setup') {
+      var p1 = $('ps1').value, p2 = $('ps2').value;
+      if (p1.length < 4) { lockErr('Use at least 4 characters.'); return; }
+      if (p1 !== p2) { lockErr('The two passwords do not match.'); return; }
+      var salt = randHex(16);
+      AUTH = { salt: salt, owner: '', clerk: '', viewer: '', rec: '' };
+      pwHash(p1).then(function (h) { AUTH.owner = h; beginCode('owner'); });
+    } else if (MODE === 'recover') {
+      var np = $('pr1').value;
+      if (np.length < 4) { lockErr('Use at least 4 characters.'); return; }
+      if (np !== $('pr2').value) { lockErr('The two passwords do not match.'); return; }
+      codeHash($('rc').value).then(function (ch) {
+        if (!AUTH.rec || ch !== AUTH.rec) { lockErr('That recovery code is not right.'); return; }
+        pwHash(np).then(function (h) {
+          if (h === AUTH.clerk || h === AUTH.viewer) { lockErr('Choose a password different from the Level 2 and Level 3 passwords.'); return; }
+          AUTH.owner = h; saveAuth();
+          setMode('login');
+          setText('lock-sub', 'Owner password reset. Sign in with your new password.');
+        });
+      });
+    } else if (MODE === 'code') {
+      if (!$('code-ok').checked) { lockErr('Tick the box once you have written the code down.'); return; }
+      setText('code-show', '');
+      enter(PENDING || 'owner');
+    }
+  });
+  $('lock-forgot').addEventListener('click', function () { setMode('recover'); });
+  $('lock-back').addEventListener('click', function () { setMode('login'); });
+  $('lock-now').addEventListener('click', function () { showLock(); });
+
+  /* lock after 15 quiet minutes */
+  var idleT = null;
+  function resetIdle() {
+    clearTimeout(idleT);
+    if (ROLE) idleT = setTimeout(function () { showLock('Locked after 15 minutes without use. Enter your password to continue.'); }, 15 * 60 * 1000);
+  }
+  ['click', 'keydown', 'touchstart', 'mousemove'].forEach(function (ev) { document.addEventListener(ev, function () { if (ROLE) resetIdle(); }, { passive: true }); });
+
+  /* =====================================================
+     Shell: tabs, cards, tables
+     ===================================================== */
+  function buildTabs() {
+    var nav = $('tabs');
+    nav.innerHTML = '';
+    TABS.filter(function (t) { return t.roles.indexOf(ROLE) >= 0; }).forEach(function (t) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'tab'; b.textContent = t.label; b.id = 'tab-' + t.id;
+      b.setAttribute('aria-pressed', 'false');
+      b.addEventListener('click', function () { show(t.id); });
+      nav.appendChild(b);
+    });
+  }
+  function show(id) {
+    var ok = TABS.some(function (t) { return t.id === id && t.roles.indexOf(ROLE) >= 0; });
+    if (!ok) return;
+    TAB = id;
+    TABS.forEach(function (t) {
+      var p = $('p-' + t.id); if (p) p.hidden = t.id !== id;
+      var b = $('tab-' + t.id); if (b) b.setAttribute('aria-pressed', t.id === id);
+    });
+    render();
+  }
+  function card(kind, k, v, n) {
+    return '<div class="card ' + kind + '"><span class="k">' + k + '</span><span class="v">' + v + '</span>' + (n ? '<span class="n">' + n + '</span>' : '') + '</div>';
+  }
+  function setCards(html) {
+    $('cards').innerHTML = html;
+    $('hero').classList.toggle('compact', !html);
+  }
+  function tbl(heads, rows, empty, min) {
+    return '<div class="scroll"><table style="min-width:' + (min || 720) + 'px"><thead><tr>' +
+      heads.map(function (h) { return '<th' + (h[1] ? ' class="r"' : '') + '>' + h[0] + '</th>'; }).join('') +
+      '</tr></thead><tbody>' + (rows || '<tr><td colspan="' + heads.length + '" class="empty">' + empty + '</td></tr>') + '</tbody></table></div>';
+  }
+  function chip(status) {
+    var t = { paid: 'Paid in full', over: 'Overdue', open: 'Open', wo: 'Written off', void: 'Reversed', held: 'Held', sold: 'Sold' }[status];
+    var c = { paid: 'paid', over: 'over', open: 'open', wo: 'wo', void: 'wo', held: 'open', sold: 'paid' }[status];
+    return '<span class="chip ' + c + '">' + t + '</span>';
+  }
+  var RANK = { over: 0, open: 1, paid: 2, wo: 3, void: 4, held: 0, sold: 1 };
+
+  function render() {
+    if (!ROLE) return;
+    ({ bank: renderBank, debt: renderDebt, cred: renderCred, inv: renderInv, eq: renderEq, loan: renderLoan, jrn: renderJrn, rep: renderRep, coa: renderCoa, usr: renderUsr })[TAB]();
+  }
+  function commit() { save(); fillSelects(); render(); }
+
+  /* =====================================================
+     Selects and default dates
+     ===================================================== */
+  function opt(v, t) { return '<option value="' + esc(v) + '">' + esc(t) + '</option>'; }
+  function acctOpts(fn) {
+    return CHART.filter(fn).map(function (a) { return opt(a.c, a.c + ' \u00B7 ' + a.n); }).join('');
+  }
+  var BTYPE = 'in';
+  function fillBankAccts() {
+    $('b-acct').innerHTML = acctOpts(function (a) { return a.man === (BTYPE === 'in' ? 'r' : 'p'); });
+    setText('b-acct-l', BTYPE === 'in' ? 'Income account' : 'Expense account');
+  }
+  function fillSelects() {
+    fillBankAccts();
+    $('c-acct').innerHTML = acctOpts(function (a) { return a.man === 'p'; });
+    var held = D.invs.filter(function (v) { return iInfo(v).status === 'held'; });
+    var all = D.invs.filter(function (v) { return iInfo(v).status !== 'void'; });
+    var pick = ($('ii-sel').value || '');
+    $('ii-sel').innerHTML = all.length ? all.map(function (v) { return opt(v.id, v.name); }).join('') : '<option value="">No investments yet</option>';
+    $('is-sel').innerHTML = held.length ? held.map(function (v) { return opt(v.id, v.name + ' (cost ' + money(iInfo(v).cost) + ')'); }).join('') : '<option value="">Nothing held</option>';
+    if (pick) $('ii-sel').value = pick;
+  }
+  function setDates() {
+    ['b-date', 'd-date', 'c-date', 'i-date', 'ii-date', 'is-date', 'q-date', 'l-date', 'j-date'].forEach(function (id) { $(id).value = today(); });
+    ['d-due', 'c-due', 'l-due'].forEach(function (id) { $(id).value = plusDays(30); });
+    $('r-from').value = today().slice(0, 4) + '-01-01';
+    $('r-to').value = today();
+  }
+
+  /* =====================================================
+     Cash at Bank
+     ===================================================== */
+  function renderBank() {
+    var items = [], inn = 0, out = 0;
+    D.journal.forEach(function (e) {
+      e.lines.forEach(function (l) { if (l.a === '1000') items.push({ e: e, l: l }); });
+    });
+    items.sort(function (a, b) { return a.e.date < b.e.date ? -1 : a.e.date > b.e.date ? 1 : a.e.id - b.e.id; });
+    var run = 0;
+    items.forEach(function (x) { run = r2(run + x.l.dr - x.l.cr); x.run = run; inn += x.l.dr; out += x.l.cr; });
+    var rows = items.slice().reverse().map(function (x) {
+      var other = [];
+      x.e.lines.forEach(function (l) { if (l.a !== '1000' && other.indexOf(accName(l.a)) < 0) other.push(accName(l.a)); });
+      return '<tr><td>' + dateText(x.e.date) + '</td><td class="small">#' + x.e.no + '</td><td>' + esc(x.e.desc) + '</td><td class="small">' + esc(other.slice(0, 2).join(', ') + (other.length > 2 ? ', other' : '')) + '</td>' +
+        '<td class="r in-c">' + amt(x.l.dr) + '</td><td class="r out-c">' + amt(x.l.cr) + '</td><td class="r"><strong>' + money(x.run) + '</strong></td></tr>';
+    }).join('');
+    setCards(card('dark', 'Cash at Bank', money(run), 'Should agree with your bank statement') + card('in', 'Money in', money(inn)) + card('out', 'Money out', money(out)));
+    setText('b-count', plural(items.length, 'line', 'lines'));
+    $('t-bank').innerHTML = tbl([['Date'], ['Ref'], ['Description'], ['Other account'], ['Money in', 1], ['Money out', 1], ['Balance', 1]], rows, 'No bank transactions yet. Start by recording the capital you put in under Drawings.', 860);
+  }
+  $('b-in').addEventListener('click', function () { BTYPE = 'in'; $('b-in').setAttribute('aria-pressed', true); $('b-out').setAttribute('aria-pressed', false); fillBankAccts(); });
+  $('b-out').addEventListener('click', function () { BTYPE = 'out'; $('b-in').setAttribute('aria-pressed', false); $('b-out').setAttribute('aria-pressed', true); fillBankAccts(); });
+  $('f-bank').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    if (!can('*')) return;
+    var date = $('b-date').value, desc = $('b-desc').value.trim(), a = num('b-amt'), acct = $('b-acct').value, err = $('b-err');
+    if (!date) { err.textContent = 'Choose a date.'; return; }
+    if (!desc) { err.textContent = 'Write a short description.'; return; }
+    if (!(a > 0)) { err.textContent = 'Enter an amount greater than zero.'; return; }
+    if (BTYPE === 'out' && !bankOK(a)) return;
+    err.textContent = '';
+    post(BTYPE === 'in'
+      ? { date: date, desc: desc, kind: 'rcpt', lines: [{ a: '1000', dr: a }, { a: acct, cr: a }] }
+      : { date: date, desc: desc, kind: 'pmt', lines: [{ a: acct, dr: a }, { a: '1000', cr: a }] });
+    $('b-desc').value = ''; $('b-amt').value = '';
+    commit();
+  });
+
+  /* =====================================================
+     Debtors
+     ===================================================== */
+  function renderDebt() {
+    var list = D.debtors.map(function (d) { return { d: d, i: dInfo(d) }; });
+    var owed = 0, over = 0;
+    list.forEach(function (x) { if (x.i.status === 'open' || x.i.status === 'over') { owed += x.i.remaining; if (x.i.status === 'over') over += x.i.remaining; } });
+    var overN = list.filter(function (x) { return x.i.status === 'over'; }).length;
+    setCards(card('dark', 'Owed to you by debtors', money(owed), 'Amount lent plus interest, still unpaid') + card('out', 'Overdue now', money(over), plural(overN, 'loan is', 'loans are') + ' past the due date') + card('in', 'Interest earned to date', money(-net('4000')), 'Part of Interest Income'));
+    list.sort(function (a, b) { return RANK[a.i.status] - RANK[b.i.status] || (a.d.due < b.d.due ? -1 : a.d.due > b.d.due ? 1 : 0); });
+    var rows = list.map(function (x) {
+      var d = x.d, i = x.i, nm = esc(d.name), live = i.status === 'open' || i.status === 'over';
+      var days = live ? (function () { var df = dayNum(d.due) - dayNum(today()); return df < 0 ? 'Overdue ' + plural(-df, 'day', 'days') : df === 0 ? 'Due today' : 'Due in ' + plural(df, 'day', 'days'); })() : '';
+      var acts = '';
+      if (live && can('debtor.pay')) acts += '<div class="pay"><input type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00" id="dp-' + d.id + '" aria-label="Payment received from ' + nm + '"><button type="button" data-act="dpay" data-id="' + d.id + '" aria-label="Record payment from ' + nm + '">Record</button></div>';
+      var sub = '';
+      if (i.status !== 'void' && can('debtor.follow')) sub += '<button class="mini" type="button" data-act="dfollow" data-id="' + d.id + '" aria-label="Log a follow-up with ' + nm + '">Log follow-up</button> ';
+      if (live && can('*')) sub += '<button class="mini" type="button" data-act="dwo" data-id="' + d.id + '" aria-label="Write off ' + nm + '">Write off</button>';
+      return '<tr><td><strong>' + nm + '</strong><br><span class="small">' + (d.phone ? esc(d.phone) : 'No phone saved') + '</span><br><span class="small">Lent ' + dateText(d.issued) + '</span></td>' +
+        '<td class="r">' + money(d.principal) + '</td>' +
+        '<td class="r">' + d.rate + '%<br><span class="small">' + money(i.total) + '</span></td>' +
+        '<td class="r in-c">' + money(i.received) + '</td>' +
+        '<td class="r"><strong>' + money(i.remaining) + '</strong></td>' +
+        '<td>' + chip(i.status) + '<br><span class="small">Due ' + dateText(d.due) + (days ? ' \u00B7 ' + days : '') + '</span></td>' +
+        '<td><span class="small">' + (d.lastContact ? 'Last: ' + dateText(d.lastContact) : 'Not contacted yet') + '</span></td>' +
+        '<td><div class="acts">' + acts + (sub ? '<div>' + sub + '</div>' : '') + '</div></td></tr>';
+    }).join('');
+    setText('d-count', plural(list.length, 'loan', 'loans'));
+    $('t-debt').innerHTML = tbl([['Borrower'], ['Lent', 1], ['Interest', 1], ['Received', 1], ['Balance due', 1], ['Status and due date'], ['Follow-up'], ['Update']], rows, 'No loans yet. Add your first borrower above.', 1180);
+  }
+  function previewRate(aId, rId, pId, label) {
+    var a = num(aId), r = num(rId);
+    if (a > 0 && r >= 0) setText(pId, 'Interest ' + money(a * r / 100) + ' \u00B7 total to ' + label + ' ' + money(a + a * r / 100));
+    else setText(pId, 'Interest is a percentage of the amount ' + (label === 'repay' ? 'borrowed' : 'lent') + ', for the whole loan period.');
+  }
+  ['d-amt', 'd-rate'].forEach(function (id) { $(id).addEventListener('input', function () { previewRate('d-amt', 'd-rate', 'd-prev', 'collect'); }); });
+  ['l-amt', 'l-rate'].forEach(function (id) { $(id).addEventListener('input', function () { previewRate('l-amt', 'l-rate', 'l-prev', 'repay'); }); });
+
+  $('f-debt').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    if (!can('debtor.add')) return;
+    var name = $('d-name').value.trim(), date = $('d-date').value, due = $('d-due').value, p = num('d-amt'), r = $('d-rate').value === '' ? 0 : num('d-rate'), err = $('d-err');
+    if (!name) { err.textContent = 'Write the borrower\u2019s name.'; return; }
+    if (!date || !due) { err.textContent = 'Choose the date lent and the due date.'; return; }
+    if (due < date) { err.textContent = 'The due date cannot be before the date lent.'; return; }
+    if (!(p > 0)) { err.textContent = 'Enter the amount lent, greater than zero.'; return; }
+    if (!(r >= 0)) { err.textContent = 'Interest cannot be negative.'; return; }
+    if (!bankOK(p)) return;
+    err.textContent = '';
+    var d = { id: nid(), name: name, phone: $('d-phone').value.trim(), issued: date, due: due, principal: r2(p), rate: r, lastContact: '' };
+    D.debtors.push(d);
+    var s = 'd:' + d.id;
+    post({ date: date, desc: 'Loan issued to ' + name, kind: 'dissue', lines: [{ a: '1100', dr: d.principal, s: s }, { a: '1000', cr: d.principal, s: s }] });
+    $('d-name').value = ''; $('d-phone').value = ''; $('d-amt').value = ''; $('d-rate').value = '';
+    $('d-date').value = today(); $('d-due').value = plusDays(30);
+    previewRate('d-amt', 'd-rate', 'd-prev', 'collect');
+    if (date <= today()) accrueDebtor(d, today());
+    commit();
+  });
+
+  function payDebtor(id) {
+    if (!can('debtor.pay')) return;
+    var d = D.debtors.filter(function (x) { return x.id === id; })[0]; if (!d) return;
+    var a = r2(parseFloat($('dp-' + id).value)), err = $('d-pay-err'), t = today();
+    if (!(a > 0)) { err.textContent = 'Enter a payment amount greater than zero for ' + d.name + '.'; return; }
+    accrueDebtor(d, t);
+    var i = dInfo(d);
+    if (a > i.remaining + 0.004) { err.textContent = 'That payment is more than the ' + money(i.remaining) + ' that ' + d.name + ' still owes.'; render(); return; }
+    var extra = r2(a - (i.prin + i.intr));
+    if (extra > 0.004) { accrueExtraDebtor(d, t, extra); i = dInfo(d); }
+    var toInt = Math.min(a, Math.max(i.intr, 0)), toPrin = r2(a - toInt), s = 'd:' + d.id;
+    err.textContent = '';
+    post({ date: t, desc: 'Payment received from ' + d.name, kind: 'dpay', lines: [{ a: '1000', dr: a, s: s }, { a: '1110', cr: toInt, s: s }, { a: '1100', cr: toPrin, s: s }] });
+    commit();
+  }
+  function writeOff(id) {
+    if (!can('*')) return;
+    var d = D.debtors.filter(function (x) { return x.id === id; })[0]; if (!d) return;
+    var i = dInfo(d), tot = r2(i.prin + i.intr);
+    if (tot <= 0.004) return;
+    if (!confirm('Write off ' + money(tot) + ' owed by ' + d.name + ' as a bad debt? This is recorded as an expense.')) return;
+    var s = 'd:' + d.id;
+    post({ date: today(), desc: 'Bad debt written off \u2013 ' + d.name, kind: 'dwo', lines: [{ a: '5000', dr: tot, s: s }, { a: '1100', cr: Math.max(i.prin, 0), s: s }, { a: '1110', cr: Math.max(i.intr, 0), s: s }] });
+    commit();
+  }
+  function followDebtor(id) {
+    if (!can('debtor.follow')) return;
+    D.debtors.forEach(function (d) { if (d.id === id) d.lastContact = today(); });
+    commit();
+  }
+
+  /* =====================================================
+     Creditors
+     ===================================================== */
+  function renderCred() {
+    var list = D.creditors.map(function (c) { return { c: c, i: cInfo(c) }; });
+    var owed = 0, over = 0, paid = 0;
+    list.forEach(function (x) { if (x.i.status === 'open' || x.i.status === 'over') { owed += x.i.bal; if (x.i.status === 'over') over += x.i.bal; } paid += x.i.paid; });
+    setCards(card('dark', 'Owed to creditors', money(owed), 'Bills you have not paid yet') + card('out', 'Overdue now', money(over)) + card('in', 'Paid to creditors so far', money(paid)));
+    list.sort(function (a, b) { return RANK[a.i.status] - RANK[b.i.status] || (a.c.due < b.c.due ? -1 : a.c.due > b.c.due ? 1 : 0); });
+    var rows = list.map(function (x) {
+      var c = x.c, i = x.i, nm = esc(c.name), live = i.status === 'open' || i.status === 'over';
+      var act = live && can('creditor.pay') ? '<div class="pay"><input type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00" id="cp-' + c.id + '" aria-label="Payment to ' + nm + '"><button type="button" data-act="cpay" data-id="' + c.id + '" aria-label="Record payment to ' + nm + '">Pay</button></div>' : '';
+      return '<tr><td><strong>' + nm + '</strong><br><span class="small">' + esc(c.desc) + '</span><br><span class="small">' + dateText(c.date) + '</span></td>' +
+        '<td class="small">' + esc(accName(c.acct)) + '</td>' +
+        '<td class="r">' + money(c.amount) + '</td><td class="r in-c">' + money(i.paid) + '</td><td class="r"><strong>' + money(i.bal) + '</strong></td>' +
+        '<td>' + chip(i.status) + '<br><span class="small">Due ' + dateText(c.due) + '</span></td><td>' + act + '</td></tr>';
+    }).join('');
+    setText('c-count', plural(list.length, 'bill', 'bills'));
+    $('t-cred').innerHTML = tbl([['Supplier'], ['Expense'], ['Invoice', 1], ['Paid', 1], ['Balance', 1], ['Status and due date'], ['Update']], rows, 'No bills recorded yet.', 980);
+  }
+  $('f-cred').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    if (!can('creditor.add')) return;
+    var name = $('c-name').value.trim(), desc = $('c-desc').value.trim(), date = $('c-date').value, due = $('c-due').value, a = num('c-amt'), acct = $('c-acct').value, err = $('c-err');
+    if (!name) { err.textContent = 'Write the supplier\u2019s name.'; return; }
+    if (!desc) { err.textContent = 'Write what the bill is for.'; return; }
+    if (!date || !due) { err.textContent = 'Choose the invoice date and the due date.'; return; }
+    if (!(a > 0)) { err.textContent = 'Enter an amount greater than zero.'; return; }
+    err.textContent = '';
+    var c = { id: nid(), name: name, desc: desc, date: date, due: due, amount: r2(a), acct: acct };
+    D.creditors.push(c);
+    var s = 'c:' + c.id;
+    post({ date: date, desc: name + ' \u2013 ' + desc, kind: 'cinv', lines: [{ a: acct, dr: c.amount, s: s }, { a: '2000', cr: c.amount, s: s }] });
+    $('c-name').value = ''; $('c-desc').value = ''; $('c-amt').value = '';
+    $('c-date').value = today(); $('c-due').value = plusDays(30);
+    commit();
+  });
+  function payCreditor(id) {
+    if (!can('creditor.pay')) return;
+    var c = D.creditors.filter(function (x) { return x.id === id; })[0]; if (!c) return;
+    var a = r2(parseFloat($('cp-' + id).value)), i = cInfo(c), err = $('c-pay-err');
+    if (!(a > 0)) { err.textContent = 'Enter a payment amount greater than zero for ' + c.name + '.'; return; }
+    if (a > i.bal + 0.004) { err.textContent = 'That is more than the ' + money(i.bal) + ' still owed to ' + c.name + '.'; return; }
+    if (!bankOK(a)) return;
+    err.textContent = '';
+    var s = 'c:' + c.id;
+    post({ date: today(), desc: 'Payment to ' + c.name, kind: 'cpay', lines: [{ a: '2000', dr: a, s: s }, { a: '1000', cr: a, s: s }] });
+    commit();
+  }
+
+  /* =====================================================
+     Investments
+     ===================================================== */
+  function renderInv() {
+    var list = D.invs.map(function (v) { return { v: v, i: iInfo(v) }; });
+    var held = 0, inc = 0, gain = 0;
+    list.forEach(function (x) { held += Math.max(x.i.cost, 0); inc += x.i.inc; gain += x.i.gain; });
+    setCards(card('dark', 'Investments at cost', money(held)) + card('in', 'Investment income received', money(inc)) + card(gain < 0 ? 'out' : 'in', 'Gain or (loss) on sales', money(gain)));
+    list.sort(function (a, b) { return RANK[a.i.status] - RANK[b.i.status]; });
+    var rows = list.map(function (x) {
+      return '<tr><td><strong>' + esc(x.v.name) + '</strong><br><span class="small">Bought ' + dateText(x.v.date) + '</span></td><td class="r">' + money(x.i.bought) + '</td><td class="r in-c">' + amt(x.i.inc) + '</td><td class="r">' + amt(x.i.gain) + '</td><td>' + chip(x.i.status) + '</td></tr>';
+    }).join('');
+    setText('i-count', plural(list.length, 'investment', 'investments'));
+    $('t-inv').innerHTML = tbl([['Investment'], ['Cost', 1], ['Income received', 1], ['Gain or (loss)', 1], ['Status']], rows, 'No investments yet.', 680);
+  }
+  $('f-ibuy').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    if (!can('*')) return;
+    var name = $('i-name').value.trim(), date = $('i-date').value, a = num('i-amt'), err = $('i-err');
+    if (!name) { err.textContent = 'Write a name for the investment.'; return; }
+    if (!date) { err.textContent = 'Choose a date.'; return; }
+    if (!(a > 0)) { err.textContent = 'Enter the cost, greater than zero.'; return; }
+    if (!bankOK(a)) return;
+    err.textContent = '';
+    var v = { id: nid(), name: name, date: date };
+    D.invs.push(v);
+    var s = 'i:' + v.id;
+    post({ date: date, desc: 'Bought investment \u2013 ' + name, kind: 'ibuy', lines: [{ a: '1200', dr: r2(a), s: s }, { a: '1000', cr: r2(a), s: s }] });
+    $('i-name').value = ''; $('i-amt').value = '';
+    commit();
+  });
+  $('f-iinc').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    if (!can('*')) return;
+    var id = +$('ii-sel').value, date = $('ii-date').value, a = num('ii-amt'), err = $('ii-err');
+    var v = D.invs.filter(function (x) { return x.id === id; })[0];
+    if (!v) { err.textContent = 'Choose an investment.'; return; }
+    if (!date) { err.textContent = 'Choose a date.'; return; }
+    if (!(a > 0)) { err.textContent = 'Enter an amount greater than zero.'; return; }
+    err.textContent = '';
+    var s = 'i:' + v.id;
+    post({ date: date, desc: 'Income received \u2013 ' + v.name, kind: 'iinc', lines: [{ a: '1000', dr: r2(a), s: s }, { a: '4200', cr: r2(a), s: s }] });
+    $('ii-amt').value = '';
+    commit();
+  });
+  $('f-isell').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    if (!can('*')) return;
+    var id = +$('is-sel').value, date = $('is-date').value, a = num('is-amt'), err = $('is-err');
+    var v = D.invs.filter(function (x) { return x.id === id; })[0];
+    if (!v || iInfo(v).status !== 'held') { err.textContent = 'Choose an investment you still hold.'; return; }
+    if (!date) { err.textContent = 'Choose a date.'; return; }
+    if (!(a >= 0)) { err.textContent = 'Enter the sale proceeds.'; return; }
+    err.textContent = '';
+    var cost = iInfo(v).cost, p = r2(a), g = r2(p - cost), s = 'i:' + v.id;
+    post({ date: date, desc: 'Sold investment \u2013 ' + v.name, kind: 'isell', lines: [{ a: '1000', dr: p, s: s }, { a: '1200', cr: cost, s: s }, { a: '4300', cr: g > 0 ? g : 0, s: s }, { a: '5300', dr: g < 0 ? -g : 0, s: s }] });
+    $('is-amt').value = '';
+    commit();
+  });
+
+  /* =====================================================
+     Drawings and capital
+     ===================================================== */
+  var QTYPE = 'cap';
+  function renderEq() {
+    var cap = -net('3000'), dr = net('3100');
+    setCards(card('in', 'Capital introduced', money(cap)) + card('out', 'Drawings taken', money(dr)) + card('dark', 'Capital less drawings', money(cap - dr)));
+    var rm = reversedMap(), n = 0;
+    var rows = D.journal.filter(function (e) { return e.kind === 'cap' || e.kind === 'draw'; }).sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : b.id - a.id; }).map(function (e) {
+      n++;
+      var a = e.kind === 'cap' ? e.lines.filter(function (l) { return l.a === '3000'; })[0].cr - e.lines.filter(function (l) { return l.a === '3000'; })[0].dr : (function () { var l = e.lines.filter(function (x) { return x.a === '3100'; })[0]; return l.dr - l.cr; })();
+      return '<tr><td>' + dateText(e.date) + '</td><td class="small">#' + e.no + '</td><td>' + esc(e.desc) + (rm[e.id] ? ' <span class="chip wo">Reversed</span>' : '') + '</td><td>' + (e.kind === 'cap' ? 'Capital introduced' : 'Drawings') + '</td><td class="r ' + (e.kind === 'cap' ? 'in-c' : 'out-c') + '">' + money(a) + '</td></tr>';
+    }).join('');
+    setText('q-count', plural(n, 'entry', 'entries'));
+    $('t-eq').innerHTML = tbl([['Date'], ['Ref'], ['Description'], ['Type'], ['Amount', 1]], rows, 'No capital or drawings yet.', 640);
+  }
+  $('q-cap').addEventListener('click', function () { QTYPE = 'cap'; $('q-cap').setAttribute('aria-pressed', true); $('q-draw').setAttribute('aria-pressed', false); });
+  $('q-draw').addEventListener('click', function () { QTYPE = 'draw'; $('q-cap').setAttribute('aria-pressed', false); $('q-draw').setAttribute('aria-pressed', true); });
+  $('f-eq').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    if (!can('*')) return;
+    var date = $('q-date').value, desc = $('q-desc').value.trim(), a = num('q-amt'), err = $('q-err');
+    if (!date) { err.textContent = 'Choose a date.'; return; }
+    if (!desc) { err.textContent = 'Write a short description.'; return; }
+    if (!(a > 0)) { err.textContent = 'Enter an amount greater than zero.'; return; }
+    if (QTYPE === 'draw' && !bankOK(a)) return;
+    err.textContent = '';
+    a = r2(a);
+    post(QTYPE === 'cap'
+      ? { date: date, desc: desc, kind: 'cap', lines: [{ a: '1000', dr: a }, { a: '3000', cr: a }] }
+      : { date: date, desc: desc, kind: 'draw', lines: [{ a: '3100', dr: a }, { a: '1000', cr: a }] });
+    $('q-desc').value = ''; $('q-amt').value = '';
+    commit();
+  });
+
+  /* =====================================================
+     Liabilities (loans payable)
+     ===================================================== */
+  function renderLoan() {
+    var list = D.loans.map(function (l) { return { l: l, i: lInfo(l) }; });
+    var prin = 0, intr = 0, over = 0;
+    list.forEach(function (x) { if (x.i.status === 'open' || x.i.status === 'over') { prin += x.i.prin; intr += x.i.intr; if (x.i.status === 'over') over++; } });
+    setCards(card('dark', 'Loans payable', money(prin), 'Amount you still owe lenders') + card('out', 'Interest payable', money(intr), 'Interest owed but not yet paid') + card('in', 'Interest expense to date', money(net('5100')), plural(over, 'loan is', 'loans are') + ' past the repay-by date'));
+    list.sort(function (a, b) { return RANK[a.i.status] - RANK[b.i.status] || (a.l.due < b.l.due ? -1 : a.l.due > b.l.due ? 1 : 0); });
+    var rows = list.map(function (x) {
+      var l = x.l, i = x.i, nm = esc(l.lender), live = i.status === 'open' || i.status === 'over';
+      var act = live && can('*') ? '<div class="pay"><input type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00" id="lp-' + l.id + '" aria-label="Repayment to ' + nm + '"><button type="button" data-act="lpay" data-id="' + l.id + '" aria-label="Record repayment to ' + nm + '">Repay</button></div>' : '';
+      return '<tr><td><strong>' + nm + '</strong><br><span class="small">Received ' + dateText(l.date) + '</span></td>' +
+        '<td class="r">' + money(l.principal) + '</td><td class="r">' + l.rate + '%<br><span class="small">' + money(i.total) + '</span></td>' +
+        '<td class="r in-c">' + money(i.repaid) + '</td><td class="r"><strong>' + money(i.remaining) + '</strong></td>' +
+        '<td>' + chip(i.status) + '<br><span class="small">Repay by ' + dateText(l.due) + '</span></td><td>' + act + '</td></tr>';
+    }).join('');
+    setText('l-count', plural(list.length, 'loan', 'loans'));
+    $('t-loan').innerHTML = tbl([['Lender'], ['Borrowed', 1], ['Interest', 1], ['Repaid', 1], ['Balance owing', 1], ['Status and date'], ['Update']], rows, 'No borrowings yet.', 1000);
+  }
+  $('f-loan').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    if (!can('*')) return;
+    var name = $('l-name').value.trim(), date = $('l-date').value, due = $('l-due').value, p = num('l-amt'), r = $('l-rate').value === '' ? 0 : num('l-rate'), err = $('l-err');
+    if (!name) { err.textContent = 'Write the lender\u2019s name.'; return; }
+    if (!date || !due) { err.textContent = 'Choose the date received and the repay-by date.'; return; }
+    if (due < date) { err.textContent = 'The repay-by date cannot be before the date received.'; return; }
+    if (!(p > 0)) { err.textContent = 'Enter the amount, greater than zero.'; return; }
+    if (!(r >= 0)) { err.textContent = 'Interest cannot be negative.'; return; }
+    err.textContent = '';
+    var l = { id: nid(), lender: name, date: date, due: due, principal: r2(p), rate: r };
+    D.loans.push(l);
+    var s = 'l:' + l.id;
+    post({ date: date, desc: 'Loan received from ' + name, kind: 'lborrow', lines: [{ a: '1000', dr: l.principal, s: s }, { a: '2100', cr: l.principal, s: s }] });
+    $('l-name').value = ''; $('l-amt').value = ''; $('l-rate').value = '';
+    $('l-date').value = today(); $('l-due').value = plusDays(30);
+    previewRate('l-amt', 'l-rate', 'l-prev', 'repay');
+    if (date <= today()) accrueLoan(l, today());
+    commit();
+  });
+  function repayLoan(id) {
+    if (!can('*')) return;
+    var l = D.loans.filter(function (x) { return x.id === id; })[0]; if (!l) return;
+    var a = r2(parseFloat($('lp-' + id).value)), err = $('l-pay-err'), t = today();
+    if (!(a > 0)) { err.textContent = 'Enter a repayment amount greater than zero for ' + l.lender + '.'; return; }
+    accrueLoan(l, t);
+    var i = lInfo(l);
+    if (a > i.remaining + 0.004) { err.textContent = 'That is more than the ' + money(i.remaining) + ' still owed to ' + l.lender + '.'; render(); return; }
+    if (!bankOK(a)) return;
+    var s = 'l:' + l.id, extra = r2(a - (i.prin + i.intr));
+    if (extra > 0.004) {
+      post({ date: t, desc: 'Interest accrued on settlement \u2013 ' + l.lender, kind: 'lacc', by: 'system', lines: [{ a: '5100', dr: extra, s: s }, { a: '2110', cr: extra, s: s }] });
+      i = lInfo(l);
+    }
+    var toInt = Math.min(a, Math.max(i.intr, 0)), toPrin = r2(a - toInt);
+    err.textContent = '';
+    post({ date: t, desc: 'Repayment to ' + l.lender, kind: 'lpay', lines: [{ a: '2110', dr: toInt, s: s }, { a: '2100', dr: toPrin, s: s }, { a: '1000', cr: a, s: s }] });
+    commit();
+  }
+
+  /* =====================================================
+     Journal
+     ===================================================== */
+  function buildJLines() {
+    var opts = '<option value="">Choose account</option>' + acctOpts(function (a) { return !a.ctl; });
+    var h = '<div class="jl small"><strong>Account</strong><strong>Debit (K)</strong><strong>Credit (K)</strong></div>';
+    for (var i = 0; i < 4; i++) {
+      h += '<div class="jl"><select id="ja' + i + '" aria-label="Account line ' + (i + 1) + '" style="height:44px;padding:0 10px;border:1px solid #7C8A84;border-radius:10px;background:#fff;font-size:15px">' + opts + '</select>' +
+        '<input id="jd' + i + '" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" aria-label="Debit line ' + (i + 1) + '" style="height:44px;padding:0 10px;border:1px solid #7C8A84;border-radius:10px;text-align:right;font-size:15px">' +
+        '<input id="jc' + i + '" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" aria-label="Credit line ' + (i + 1) + '" style="height:44px;padding:0 10px;border:1px solid #7C8A84;border-radius:10px;text-align:right;font-size:15px"></div>';
+    }
+    $('j-lines').innerHTML = h;
+    for (var k = 0; k < 4; k++) { $('jd' + k).addEventListener('input', jTotals); $('jc' + k).addEventListener('input', jTotals); }
+  }
+  function jTotals() {
+    var d = 0, c = 0;
+    for (var i = 0; i < 4; i++) { d += parseFloat($('jd' + i).value) || 0; c += parseFloat($('jc' + i).value) || 0; }
+    setText('j-tot', 'Debits ' + money(d) + ' \u00B7 Credits ' + money(c) + (Math.abs(d - c) < 0.005 && d > 0 ? ' \u00B7 Balanced' : ' \u00B7 Difference ' + money(d - c)));
+  }
+  function renderJrn() {
+    var tD = 0, tC = 0;
+    D.journal.forEach(function (e) { e.lines.forEach(function (l) { tD += l.dr; tC += l.cr; }); });
+    setCards(card('dark', 'Journal entries', String(D.journal.length)) + card('in', 'Total debits', money(tD)) + card('out', 'Total credits', money(tC)));
+    var rm = reversedMap();
+    var rows = D.journal.slice().sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : b.id - a.id; }).map(function (e) {
+      var ls = e.lines.map(function (l) {
+        return (l.dr ? 'Dr ' : 'Cr ') + l.a + ' ' + esc(accName(l.a)) + ' \u2014 ' + money(l.dr || l.cr);
+      }).join('<br>');
+      var st = rm[e.id] ? '<span class="chip wo">Reversed by #' + rm[e.id] + '</span>' : e.reverses ? '<span class="small">Reversal of an earlier entry</span>' : '';
+      var act = can('*') && !rm[e.id] && !e.reverses ? '<button class="mini" type="button" data-act="rev" data-id="' + e.id + '" aria-label="Reverse entry ' + e.no + '">Reverse</button>' : '';
+      return '<tr><td class="small">#' + e.no + '</td><td>' + dateText(e.date) + '</td><td>' + esc(e.desc) + '<br>' + st + '</td><td class="lines">' + ls + '</td><td class="small">' + (e.by === 'system' ? 'System' : e.by === 'owner' ? 'Owner' : e.by === 'clerk' ? 'Level 2' : esc(e.by)) + '</td><td>' + act + '</td></tr>';
+    }).join('');
+    setText('j-count', plural(D.journal.length, 'entry', 'entries'));
+    $('t-jrn').innerHTML = tbl([['Ref'], ['Date'], ['Description'], ['Debits and credits'], ['By'], ['']], rows, 'No journal entries yet.', 900);
+    jTotals();
+  }
+  $('f-jrn').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    if (!can('*')) return;
+    var date = $('j-date').value, desc = $('j-desc').value.trim(), err = $('j-err'), lines = [], d = 0, c = 0;
+    for (var i = 0; i < 4; i++) {
+      var a = $('ja' + i).value, dv = parseFloat($('jd' + i).value) || 0, cv = parseFloat($('jc' + i).value) || 0;
+      if (!a && !dv && !cv) continue;
+      if (!a) { err.textContent = 'Choose an account on line ' + (i + 1) + '.'; return; }
+      if (dv && cv) { err.textContent = 'Line ' + (i + 1) + ' has both a debit and a credit. Use one.'; return; }
+      if (!dv && !cv) { err.textContent = 'Enter an amount on line ' + (i + 1) + '.'; return; }
+      lines.push({ a: a, dr: dv, cr: cv }); d += dv; c += cv;
+    }
+    if (!date) { err.textContent = 'Choose a date.'; return; }
+    if (!desc) { err.textContent = 'Write a description.'; return; }
+    if (lines.length < 2) { err.textContent = 'A journal needs at least two lines.'; return; }
+    if (Math.abs(d - c) > 0.004) { err.textContent = 'Debits and credits must be equal. Difference: ' + money(d - c) + '.'; return; }
+    err.textContent = '';
+    post({ date: date, desc: desc, kind: 'jrn', lines: lines });
+    $('j-desc').value = '';
+    buildJLines();
+    commit();
+  });
+  function reverseEntry(id) {
+    if (!can('*')) return;
+    var e = D.journal.filter(function (x) { return x.id === id; })[0];
+    if (!e || e.reverses || reversedMap()[id]) return;
+    if (!confirm('Reverse entry #' + e.no + ' (' + e.desc + ')? A matching opposite entry is posted dated today.')) return;
+    post({ date: today(), desc: 'Reversal of #' + e.no + ' \u2013 ' + e.desc, kind: e.kind, reverses: e.id, lines: e.lines.map(function (l) { return { a: l.a, dr: l.cr, cr: l.dr, s: l.s }; }) });
+    commit();
+  }
+
+  /* =====================================================
+     Reports
+     ===================================================== */
+  function renderRep() {
+    var from = $('r-from').value, to = $('r-to').value || today();
+    if (!from) from = '0000-01-01';
+    var tbRows = '', tDr = 0, tCr = 0;
+    CHART.forEach(function (a) {
+      var n = net(a.c, { to: to }), dr = n > 0 ? n : 0, cr = n < 0 ? -n : 0;
+      tDr += dr; cr && (tCr += cr);
+      tbRows += '<tr><td>' + a.c + '</td><td>' + esc(a.n) + '</td><td class="r">' + amt(dr) + '</td><td class="r">' + amt(cr) + '</td></tr>';
+    });
+    tbRows += '<tr class="tot"><td></td><td>Total</td><td class="r">' + money(tDr) + '</td><td class="r">' + money(tCr) + '</td></tr>';
+    var tbOk = Math.abs(tDr - tCr) < 0.005;
+
+    var inc = 0, exp = 0, isRows = '<tr class="sub"><td colspan="2">Income</td></tr>';
+    CHART.filter(function (a) { return a.t === 'I'; }).forEach(function (a) { var v = -net(a.c, { from: from, to: to }); inc += v; if (Math.abs(v) > 0.004) isRows += '<tr><td>' + esc(a.n) + '</td><td class="r">' + money(v) + '</td></tr>'; });
+    isRows += '<tr class="sub"><td>Total income</td><td class="r">' + money(inc) + '</td></tr><tr class="sub"><td colspan="2">Expenses</td></tr>';
+    CHART.filter(function (a) { return a.t === 'X'; }).forEach(function (a) { var v = net(a.c, { from: from, to: to }); exp += v; if (Math.abs(v) > 0.004) isRows += '<tr><td>' + esc(a.n) + '</td><td class="r">' + money(v) + '</td></tr>'; });
+    isRows += '<tr class="sub"><td>Total expenses</td><td class="r">' + money(exp) + '</td></tr><tr class="tot"><td>Net profit (loss)</td><td class="r">' + money(inc - exp) + '</td></tr>';
+
+    var bank = net('1000', { to: to }), loansNet = net('1100', { to: to }) + net('1120', { to: to }), intRec = net('1110', { to: to }), invs = net('1200', { to: to });
+    var cur = bank + loansNet + intRec, assets = cur + invs;
+    var cred = -net('2000', { to: to }), intPay = -net('2110', { to: to }), lp = -net('2100', { to: to });
+    var liab = cred + intPay + lp;
+    var capital = -net('3000', { to: to }), draw = net('3100', { to: to }), profit = 0;
+    CHART.forEach(function (a) { if (a.t === 'I') profit += -net(a.c, { to: to }); if (a.t === 'X') profit -= net(a.c, { to: to }); });
+    var equity = capital - draw + profit;
+    var diff = r2(assets - liab - equity);
+    var bsRows = '<tr class="sub"><td colspan="2">Assets</td></tr>' +
+      '<tr><td>Cash at Bank</td><td class="r">' + money(bank) + '</td></tr>' +
+      '<tr><td>Debtors (loans receivable) net of allowance</td><td class="r">' + money(loansNet) + '</td></tr>' +
+      '<tr><td>Interest receivable</td><td class="r">' + money(intRec) + '</td></tr>' +
+      '<tr class="sub"><td>Current assets</td><td class="r">' + money(cur) + '</td></tr>' +
+      '<tr><td>Investments (at cost)</td><td class="r">' + money(invs) + '</td></tr>' +
+      '<tr class="tot"><td>Total assets</td><td class="r">' + money(assets) + '</td></tr>' +
+      '<tr class="sub"><td colspan="2">Liabilities</td></tr>' +
+      '<tr><td>Creditors</td><td class="r">' + money(cred) + '</td></tr>' +
+      '<tr><td>Interest payable</td><td class="r">' + money(intPay) + '</td></tr>' +
+      '<tr class="sub"><td>Current liabilities</td><td class="r">' + money(cred + intPay) + '</td></tr>' +
+      '<tr><td>Loans payable</td><td class="r">' + money(lp) + '</td></tr>' +
+      '<tr class="tot"><td>Total liabilities</td><td class="r">' + money(liab) + '</td></tr>' +
+      '<tr class="sub"><td colspan="2">Owner\u2019s equity</td></tr>' +
+      '<tr><td>Owner\u2019s capital</td><td class="r">' + money(capital) + '</td></tr>' +
+      '<tr><td>Profit (loss) to date</td><td class="r">' + money(profit) + '</td></tr>' +
+      '<tr><td>Less drawings</td><td class="r">' + money(-draw) + '</td></tr>' +
+      '<tr class="tot"><td>Total equity</td><td class="r">' + money(equity) + '</td></tr>' +
+      '<tr class="tot"><td>Liabilities plus equity</td><td class="r">' + money(liab + equity) + '</td></tr>';
+
+    setCards(card('dark', 'Total assets', money(assets), 'As at ' + dateText(to)) + card(inc - exp < 0 ? 'out' : 'in', 'Net profit for the period', money(inc - exp)) + card(tbOk && Math.abs(diff) < 0.005 ? 'in' : 'out', 'Books check', tbOk && Math.abs(diff) < 0.005 ? 'In balance' : 'Out of balance', tbOk && Math.abs(diff) < 0.005 ? 'Debits equal credits and assets equal liabilities plus equity' : 'Review the journal'));
+    $('rep-out').innerHTML =
+      '<div class="twocol">' +
+      '<div class="panel"><h3>Income statement</h3><p class="preview">' + dateText(from === '0000-01-01' ? to : from) + ' to ' + dateText(to) + '</p><div class="scroll" style="box-shadow:none"><table><tbody>' + isRows + '</tbody></table></div></div>' +
+      '<div class="panel"><h3>Balance sheet</h3><p class="preview">As at ' + dateText(to) + ' \u00B7 ' + (Math.abs(diff) < 0.005 ? 'Balanced' : 'Difference ' + money(diff)) + '</p><div class="scroll" style="box-shadow:none"><table><tbody>' + bsRows + '</tbody></table></div></div>' +
+      '</div>' +
+      '<div class="panel"><h3>Trial balance</h3><p class="preview">As at ' + dateText(to) + ' \u00B7 ' + (tbOk ? 'Debits equal credits' : 'Out of balance by ' + money(tDr - tCr)) + '</p><div class="scroll" style="box-shadow:none"><table style="min-width:520px"><thead><tr><th>Code</th><th>Account</th><th class="r">Debit</th><th class="r">Credit</th></tr></thead><tbody>' + tbRows + '</tbody></table></div></div>' +
+      '<p class="foot">Prepared on the accrual basis with double-entry bookkeeping. Interest is recognised as it is earned or incurred. Investments are shown at cost. This is a management report, not audited statements.</p>';
+  }
+  ['r-from', 'r-to'].forEach(function (id) { $(id).addEventListener('change', renderRep); });
+  $('r-print').addEventListener('click', function () { window.print(); });
+
+  /* =====================================================
+     Chart of accounts page
+     ===================================================== */
+  function renderCoa() {
+    setCards('');
+    var rows = CHART.map(function (a) {
+      var dr = normalDr(a);
+      return '<tr><td><strong>' + a.c + '</strong></td><td>' + esc(a.n) + '</td><td>' + TYPES[a.t] + '</td><td>' + (dr ? 'Debit' : 'Credit') + '</td><td class="small">' + esc(a.use) + '</td></tr>';
+    }).join('');
+    $('t-coa').innerHTML = tbl([['Code'], ['Account'], ['Group'], ['Normal balance'], ['Use it for']], rows, '', 900);
+    $('t-guide').innerHTML = tbl([['What happened'], ['Debit'], ['Credit']], GUIDE.map(function (g) { return '<tr><td>' + esc(g[0]) + '</td><td>' + esc(g[1]) + '</td><td>' + esc(g[2]) + '</td></tr>'; }).join(''), '', 760);
+  }
+
+  /* =====================================================
+     Users
+     ===================================================== */
+  function renderUsr() {
+    setCards('');
+    setText('us-owner', 'Set');
+    setText('us-clerk', AUTH.clerk ? 'Set' : 'Not set (off)');
+    setText('us-viewer', AUTH.viewer ? 'Set' : 'Not set (off)');
+  }
+  function otherHashes(role) {
+    return ['owner', 'clerk', 'viewer'].filter(function (r) { return r !== role && AUTH[r]; }).map(function (r) { return AUTH[r]; });
+  }
+  function setPassword(role, aId, bId, errId) {
+    var a = $(aId).value, b = $(bId).value, err = $(errId);
+    if (!ROLE || ROLE !== 'owner') return;
+    if (a.length < 4) { err.textContent = 'Use at least 4 characters.'; return; }
+    if (a !== b) { err.textContent = 'The two passwords do not match.'; return; }
+    pwHash(a).then(function (h) {
+      if (otherHashes(role).indexOf(h) >= 0) { err.textContent = 'Each level needs its own different password.'; return; }
+      AUTH[role] = h; saveAuth();
+      $(aId).value = ''; $(bId).value = '';
+      err.textContent = '';
+      err.style.color = 'var(--teal)';
+      err.textContent = 'Saved.';
+      setTimeout(function () { err.style.color = ''; err.textContent = ''; }, 2500);
+      renderUsr();
+    });
+  }
+  $('f-u2').addEventListener('submit', function (ev) { ev.preventDefault(); setPassword('clerk', 'u2a', 'u2b', 'u2-err'); });
+  $('f-u3').addEventListener('submit', function (ev) { ev.preventDefault(); setPassword('viewer', 'u3a', 'u3b', 'u3-err'); });
+  $('f-u1').addEventListener('submit', function (ev) { ev.preventDefault(); setPassword('owner', 'u1a', 'u1b', 'u1-err'); });
+  $('u2-rm').addEventListener('click', function () { if (ROLE === 'owner') { AUTH.clerk = ''; saveAuth(); renderUsr(); } });
+  $('u3-rm').addEventListener('click', function () { if (ROLE === 'owner') { AUTH.viewer = ''; saveAuth(); renderUsr(); } });
+  $('u-newcode').addEventListener('click', function () {
+    if (ROLE !== 'owner') return;
+    var code = makeCode();
+    codeHash(code).then(function (h) {
+      AUTH.rec = h; saveAuth();
+      var el = $('u-code'); el.hidden = false; el.textContent = code;
+      setText('bk-msg', 'Write this new code down now. The old code no longer works and this one is not shown again.');
+    });
+  });
+
+  /* =====================================================
+     Backup and restore
+     ===================================================== */
+  function bkMsg(t, bad) { var m = $('bk-msg'); m.textContent = t; m.style.color = bad ? 'var(--out)' : 'var(--teal)'; }
+  $('bk-export').addEventListener('click', function () {
+    if (ROLE !== 'owner') return;
+    var data = { app: 'income-expense-record', version: 2, savedAt: new Date().toISOString(), data: D, auth: AUTH };
+    var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'income-expense-backup-' + today() + '.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+    bkMsg('Backup downloaded. It also holds your password settings, so keep the file private.');
+  });
+  function applyBackup(text, fromLock) {
+    var d;
+    try { d = JSON.parse(text); } catch (e) { d = null; }
+    if (d && d.app === 'income-expense-record' && d.version === 1) return { ok: false, old: true };
+    if (!d || d.app !== 'income-expense-record' || d.version !== 2 || !d.data || !Array.isArray(d.data.journal)) return { ok: false };
+    var has = D.journal.length;
+    if (has && !confirm('This replaces everything now on this device with the backup (' + plural(d.data.journal.length, 'journal entry', 'journal entries') + '). Continue?')) return { ok: false, cancelled: true };
+    D = d.data;
+    ['debtors', 'creditors', 'loans', 'invs'].forEach(function (k) { if (!Array.isArray(D[k])) D[k] = []; });
+    save();
+    var withAuth = !!(d.auth && d.auth.salt && d.auth.owner);
+    if (withAuth && (fromLock || !AUTH)) { AUTH = d.auth; saveAuth(); }
+    return { ok: true, withAuth: withAuth, n: D.journal.length };
+  }
+  var OLD_MSG = 'That backup is from the earlier version of this app, which kept a simple cash book. It cannot be loaded into the new double-entry accounts. Re-enter your records here, starting with Capital introduced.';
+  $('bk-import').addEventListener('click', function () { if (ROLE === 'owner') $('bk-file').click(); });
+  $('bk-file').addEventListener('change', function () {
+    var input = this, f = input.files && input.files[0];
+    if (!f || ROLE !== 'owner') return;
+    var rd = new FileReader();
+    rd.onload = function () {
+      var r = applyBackup(rd.result, false);
+      if (r.ok) { fillSelects(); render(); bkMsg('Backup restored: ' + plural(r.n, 'journal entry', 'journal entries') + '.'); }
+      else if (r.old) bkMsg(OLD_MSG, true);
+      else if (!r.cancelled) bkMsg('That file is not a valid backup from this app.', true);
+      input.value = '';
+    };
+    rd.readAsText(f);
+  });
+  $('lock-restore').addEventListener('click', function () { $('lock-file').click(); });
+  $('lock-file').addEventListener('change', function () {
+    var input = this, f = input.files && input.files[0];
+    if (!f) return;
+    var rd = new FileReader();
+    rd.onload = function () {
+      var r = applyBackup(rd.result, true);
+      if (r.ok) {
+        showLock();
+        setText('lock-sub', 'Backup restored (' + plural(r.n, 'journal entry', 'journal entries') + '). ' + (r.withAuth ? 'Enter your password to open your records.' : 'Create a password to open your records.'));
+      } else if (r.old) lockErr(OLD_MSG);
+      else if (!r.cancelled) lockErr('That file is not a valid backup from this app.');
+      input.value = '';
+    };
+    rd.readAsText(f);
+  });
+
+  /* =====================================================
+     Clicks inside tables
+     ===================================================== */
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest ? ev.target.closest('[data-act]') : null;
+    if (!b || !ROLE) return;
+    var id = +b.getAttribute('data-id'), act = b.getAttribute('data-act');
+    if (act === 'dpay') payDebtor(id);
+    else if (act === 'dfollow') followDebtor(id);
+    else if (act === 'dwo') writeOff(id);
+    else if (act === 'cpay') payCreditor(id);
+    else if (act === 'lpay') repayLoan(id);
+    else if (act === 'rev') reverseEntry(id);
+  });
+
+  /* keep two open tabs in step */
+  window.addEventListener('storage', function (e) {
+    if (e.key === K.data) { var nd = loadObj(K.data); if (nd) { D = nd; if (ROLE) { fillSelects(); render(); } } }
+    else if (e.key === K.auth) { AUTH = loadObj(K.auth); if (!AUTH && ROLE) showLock(); }
+  });
+  if (navigator.storage && navigator.storage.persist) { navigator.storage.persist().catch(function () {}); }
+
+  /* offline support */
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+  }
+
+  /* =====================================================
+     Start
+     ===================================================== */
+  if (!AUTH) {
+    var old = loadObj(K.oldLock);
+    if (old && old.salt && old.hash) {
+      AUTH = { salt: old.salt, owner: old.hash, clerk: '', viewer: '', rec: '', needCode: true };
+      saveAuth();
+    }
+  }
+  setDates();
+  buildJLines();
+  fillBankAccts();
+  showLock();
+  if (window.APP_ONLY && !AUTH) {
+    setText('lock-title', 'Open the main app first');
+    setText('lock-sub', 'This Debtors app shares its records and passwords with the main Income and Expense Record. Open index.html on this same device, create your password there, then come back.');
+    $('lp-setup').hidden = true; $('lock-btn').hidden = true; $('restore-wrap').style.display = 'none';
+  }
+})();
+</script>
+</body>
+</html>

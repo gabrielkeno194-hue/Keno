@@ -1,0 +1,32 @@
+{
+  "name": "Debtors",
+  "short_name": "Debtors",
+  "description": "Debtor follow-up linked to the main Income and Expense Record.",
+  "id": "./debtors.html",
+  "start_url": "./debtors.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0F2F2B",
+  "theme_color": "#0F2F2B",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
