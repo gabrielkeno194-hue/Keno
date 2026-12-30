@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Finance Toolkit - Step 1: Loan Calculator</title>
+<meta name="claude:search" content="A small loan repayment calculator. You enter a loan amount, yearly interest rate and loan term, and it shows the monthly payment, total interest and a year-by-year repayment table. Clean, simple finance tool with a card layout. Also called a loan amortization or mortgage calculator.">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1c2430;--mute:#5d6b7c;--line:#e2e6ec;--accent:#0f6b5c;--accent-ink:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#12171d;--card:#1a212a;--ink:#e8edf3;--mute:#9aa8b8;--line:#2a3441;--accent:#3fb89f;--accent-ink:#0b1713}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:720px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:1.5rem;margin:0 0 4px}
+.sub{color:var(--mute);margin:0 0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>Finance Toolkit</h1>
+<p class="sub">Step 1: Loan repayment calculator (amounts in PGK)</p>
+
+<section class="card">
+<style>
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}
+label{display:block;font-size:.85rem;color:var(--mute);margin-bottom:4px}
+input{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-size:1rem}
+input:focus{outline:2px solid var(--accent);outline-offset:1px}
+</style>
+<div class="grid">
+<div><label for="amount">Loan amount (K)</label><input id="amount" type="number" min="0" step="1000" value="50000"></div>
+<div><label for="rate">Interest rate (% per year)</label><input id="rate" type="number" min="0" step="0.1" value="9.5"></div>
+<div><label for="years">Loan term (years)</label><input id="years" type="number" min="1" max="40" step="1" value="5"></div>
+</div>
+</section>
+
+<section class="card">
+<style>
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}
+.stat{border:1px solid var(--line);border-radius:10px;padding:12px}
+.stat span{display:block;font-size:.8rem;color:var(--mute)}
+.stat b{font-size:1.25rem}
+.stat.main{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.stat.main span{color:inherit;opacity:.85}
+</style>
+<div class="stats">
+<div class="stat main"><span>Monthly payment</span><b id="monthly">-</b></div>
+<div class="stat"><span>Total interest</span><b id="interest">-</b></div>
+<div class="stat"><span>Total repaid</span><b id="total">-</b></div>
+</div>
+</section>
+
+<section class="card">
+<style>
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th,td{text-align:right;padding:8px 6px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mute);font-weight:600}
+h2{font-size:1rem;margin:0 0 10px}
+</style>
+<h2>Year-by-year repayment</h2>
+<table>
+<thead><tr><th>Year</th><th>Principal paid</th><th>Interest paid</th><th>Balance left</th></tr></thead>
+<tbody id="schedule"></tbody>
+</table>
+</section>
+<p class="sub">Sample tool for learning. Results are estimates, not financial advice.</p>
+</main>
+
+<script>
+// STEP 1 CODE: three parts - read inputs, calculate, show results.
+
+// Helper: format a number as Kina, e.g. K1,234.56
+function money(n){
+  return "K" + n.toLocaleString("en-US", {minimumFractionDigits:2, maximumFractionDigits:2});
+}
+
+function calculate(){
+  // 1. READ the inputs (values come in as text, so convert to numbers)
+  const principal = parseFloat(document.getElementById("amount").value) || 0;
+  const yearlyRate = parseFloat(document.getElementById("rate").value) || 0;
+  const years = parseInt(document.getElementById("years").value) || 0;
+
+  const months = years * 12;
+  const r = yearlyRate / 100 / 12; // monthly interest rate
+
+  // 2. CALCULATE the monthly payment using the loan formula:
+  //    payment = P * r / (1 - (1 + r)^-n)   (if rate is 0, just divide evenly)
+  let payment = 0;
+  if (months > 0) {
+    payment = r === 0 ? principal / months
+                      : principal * r / (1 - Math.pow(1 + r, -months));
+  }
+  const totalPaid = payment * months;
+  const totalInterest = totalPaid - principal;
+
+  // 3. SHOW the results on the page
+  document.getElementById("monthly").textContent = money(payment);
+  document.getElementById("interest").textContent = money(totalInterest);
+  document.getElementById("total").textContent = money(totalPaid);
+
+  // Build the yearly table by looping month by month
+  let balance = principal;
+  let rows = "";
+  for (let y = 1; y <= years; y++) {
+    let principalPaid = 0, interestPaid = 0;
+    for (let m = 0; m < 12; m++) {
+      const interestPart = balance * r;        // interest charged this month
+      const principalPart = payment - interestPart; // the rest reduces the loan
+      balance -= principalPart;
+      principalPaid += principalPart;
+      interestPaid += interestPart;
+    }
+    if (balance < 0.005) balance = 0;
+    rows += "<tr><td>" + y + "</td><td>" + money(principalPaid) + "</td><td>" +
+            money(interestPaid) + "</td><td>" + money(balance) + "</td></tr>";
+  }
+  document.getElementById("schedule").innerHTML = rows;
+}
+
+// Re-run the calculation whenever any input changes
+["amount","rate","years"].forEach(function(id){
+  document.getElementById(id).addEventListener("input", calculate);
+});
+calculate(); // run once when the page opens
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
