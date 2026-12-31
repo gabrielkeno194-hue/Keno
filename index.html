@@ -180,6 +180,7 @@ tr.sub td{font-weight:600;border-top:1px solid #C9CEC9}
         <p class="eyebrow">Accounts for a small loan business</p>
         <div class="who">
           <span class="badge" id="who"></span>
+          <button class="ghost" id="view-toggle" type="button" hidden></button>
           <button class="ghost" id="lock-now" type="button">
             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>
             Lock
@@ -426,8 +427,9 @@ tr.sub td{font-weight:600;border-top:1px solid #C9CEC9}
           <input type="file" id="bk-file" accept="application/json,.json" hidden>
         </div>
         <div class="code" id="u-code" hidden></div>
+        <div id="bk-text-wrap" hidden class="panel-in"><textarea id="bk-text" readonly rows="6" style="width:100%;font-family:ui-monospace,Consolas,monospace;font-size:12px;border:1px solid #7C8A84;border-radius:10px;padding:10px"></textarea><div><button class="mini" type="button" id="bk-copy" style="height:44px;padding:0 18px">Copy backup text</button></div></div>
         <p class="err" id="bk-msg" role="status" style="color:var(--teal)"></p>
-        <p class="note">Your records live only on this device. Download a backup regularly. These passwords control what the app shows, but everyone using this same browser shares one storage area, so this is a working lock and not bank-grade security.</p>
+        <p class="note">Your records are saved on this device<span id="sync-note"></span>. Download a backup regularly. These passwords control what the app shows, but everyone using this same browser shares one storage area, so this is a working lock and not bank-grade security.</p>
       </div>
     </section>
 
@@ -469,12 +471,24 @@ tr.sub td{font-weight:600;border-top:1px solid #C9CEC9}
       el.style.color = '#FFB48A';
     }
   }
+  var REM = null, remT = {};
+  function pushRemote(name, obj) {
+    if (!REM) return;
+    clearTimeout(remT[name]);
+    remT[name] = setTimeout(function () {
+      try { REM.db.doc('data/users/' + REM.id + '/' + name).set({ json: JSON.stringify(obj), rev: obj.rev || 0 }).catch(function () {}); } catch (e) {}
+    }, 1200);
+  }
   function save() {
+    D.rev = Date.now();
+    pushRemote('ledger', D);
     try { localStorage.setItem(K.data, JSON.stringify(D)); stamp(true); return true; }
-    catch (e) { stamp(false); return false; }
+    catch (e) { stamp(!!REM); return !!REM; }
   }
   function saveAuth() {
-    try { localStorage.setItem(K.auth, JSON.stringify(AUTH)); return true; } catch (e) { return false; }
+    AUTH.rev = Date.now();
+    pushRemote('auth', AUTH);
+    try { localStorage.setItem(K.auth, JSON.stringify(AUTH)); return true; } catch (e) { return !!REM; }
   }
   function nid() { return D.seq++; }
 
@@ -713,7 +727,8 @@ tr.sub td{font-weight:600;border-top:1px solid #C9CEC9}
     { id: 'coa', label: 'Chart of Accounts', roles: ['owner', 'viewer'] },
     { id: 'usr', label: 'Users', roles: ['owner'] }
   ];
-  if (window.APP_ONLY) TABS = TABS.filter(function (t) { return t.id === window.APP_ONLY; });
+  var ONLY = window.APP_ONLY || (location.hash === '#debtors' ? 'debt' : '');
+  function visTabs(role) { return TABS.filter(function (t) { return t.roles.indexOf(role) >= 0 && (!ONLY || t.id === ONLY); }); }
   var TAB = 'debt';
   function can(p) {
     var a = PERMS[ROLE] || [];
@@ -806,13 +821,14 @@ tr.sub td{font-weight:600;border-top:1px solid #C9CEC9}
     $('lock').hidden = true;
     $('app').hidden = false;
     if (role !== 'viewer') accrueAll();
-    var tabs = TABS.filter(function (t) { return t.roles.indexOf(role) >= 0; });
+    var tabs = visTabs(role);
     TAB = tabs.some(function (t) { return t.id === 'debt'; }) ? 'debt' : tabs[0].id;
-    if (role === 'owner' && !window.APP_ONLY) TAB = 'bank';
+    if (role === 'owner' && !ONLY) TAB = 'bank';
     setText('who', ROLE_NAME[role]);
     buildTabs();
     fillSelects();
     applyPerms();
+    syncView();
     show(TAB);
     var sv = $('saved');
     sv.textContent = 'Your saved records are loaded: ' + plural(D.journal.length, 'journal entry', 'journal entries') + '. Changes save automatically.';
@@ -861,6 +877,21 @@ tr.sub td{font-weight:600;border-top:1px solid #C9CEC9}
   $('lock-forgot').addEventListener('click', function () { setMode('recover'); });
   $('lock-back').addEventListener('click', function () { setMode('login'); });
   $('lock-now').addEventListener('click', function () { showLock(); });
+  function syncView() {
+    if (window.APP_ONLY) return;
+    ONLY = location.hash === '#debtors' ? 'debt' : '';
+    var b = $('view-toggle');
+    b.hidden = ROLE !== 'owner' && ROLE !== 'viewer';
+    b.textContent = ONLY ? 'Show all sections' : 'Debtors-only view';
+    if (!ROLE) return;
+    setText('who', ROLE_NAME[ROLE]);
+    var tabs = visTabs(ROLE);
+    buildTabs();
+    var keep = tabs.some(function (t) { return t.id === TAB; }) ? TAB : (tabs[0] && tabs[0].id);
+    if (keep) show(keep);
+  }
+  $('view-toggle').addEventListener('click', function () { location.hash = ONLY ? '' : 'debtors'; syncView(); });
+  window.addEventListener('hashchange', syncView);
 
   /* lock after 15 quiet minutes */
   var idleT = null;
@@ -876,7 +907,7 @@ tr.sub td{font-weight:600;border-top:1px solid #C9CEC9}
   function buildTabs() {
     var nav = $('tabs');
     nav.innerHTML = '';
-    TABS.filter(function (t) { return t.roles.indexOf(ROLE) >= 0; }).forEach(function (t) {
+    visTabs(ROLE).forEach(function (t) {
       var b = document.createElement('button');
       b.type = 'button'; b.className = 'tab'; b.textContent = t.label; b.id = 'tab-' + t.id;
       b.setAttribute('aria-pressed', 'false');
@@ -885,7 +916,7 @@ tr.sub td{font-weight:600;border-top:1px solid #C9CEC9}
     });
   }
   function show(id) {
-    var ok = TABS.some(function (t) { return t.id === id && t.roles.indexOf(ROLE) >= 0; });
+    var ok = visTabs(ROLE).some(function (t) { return t.id === id; });
     if (!ok) return;
     TAB = id;
     TABS.forEach(function (t) {
@@ -1471,16 +1502,39 @@ tr.sub td{font-weight:600;border-top:1px solid #C9CEC9}
      Backup and restore
      ===================================================== */
   function bkMsg(t, bad) { var m = $('bk-msg'); m.textContent = t; m.style.color = bad ? 'var(--out)' : 'var(--teal)'; }
+  function saveFile(name, text) {
+    var embedded = window.claude && typeof window.claude.use === 'function';
+    var p = embedded ? window.claude.use('downloads') : Promise.resolve(null);
+    return Promise.resolve(p).catch(function () { return null; }).then(function (dl) {
+      if (dl) return dl.save({ filename: name, data: text }).then(function () { return 'saved'; }, function (e) { return e && e.code === 'declined' ? 'declined' : 'fail'; });
+      if (embedded) return 'fail';
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+      a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+      return 'saved';
+    });
+  }
   $('bk-export').addEventListener('click', function () {
     if (ROLE !== 'owner') return;
     var data = { app: 'income-expense-record', version: 2, savedAt: new Date().toISOString(), data: D, auth: AUTH };
-    var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-    var a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'income-expense-backup-' + today() + '.json';
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
-    bkMsg('Backup downloaded. It also holds your password settings, so keep the file private.');
+    var text = JSON.stringify(data, null, 2);
+    $('bk-text-wrap').hidden = true;
+    saveFile('income-expense-backup-' + today() + '.json', text).then(function (r) {
+      if (r === 'saved') bkMsg('Backup saved. It also holds your password settings, so keep the file private.');
+      else if (r === 'declined') bkMsg('Download cancelled.');
+      else {
+        $('bk-text').value = text; $('bk-text-wrap').hidden = false;
+        bkMsg('This view cannot save files, so the backup is shown below. Press Copy and paste it into a note or message to yourself. To restore it later, save it as a .json file and use Restore from backup.');
+      }
+    });
+  });
+  $('bk-copy').addEventListener('click', function () {
+    var t = $('bk-text'); t.select();
+    var done = function () { bkMsg('Copied.'); };
+    try { navigator.clipboard.writeText(t.value).then(done, function () { document.execCommand('copy'); done(); }); }
+    catch (e) { try { document.execCommand('copy'); done(); } catch (e2) {} }
   });
   function applyBackup(text, fromLock) {
     var d;
@@ -1565,10 +1619,42 @@ tr.sub td{font-weight:600;border-top:1px solid #C9CEC9}
       saveAuth();
     }
   }
+  /* Inside claude.ai: keep a private copy in the viewer's own account storage so records follow them across devices */
+  function initRemote() {
+    if (!(window.claude && typeof window.claude.use === 'function')) return;
+    var timeout = function (p) { return Promise.race([p, new Promise(function (r) { setTimeout(function () { r(null); }, 12000); })]); };
+    Promise.all([timeout(window.claude.use('db')), timeout(window.claude.use('user'))]).then(function (x) {
+      var db = x[0], user = x[1];
+      if (!db || !user) return null;
+      return user.id().then(function (id) {
+        if (!id) return null;
+        var base = 'data/users/' + id + '/';
+        return Promise.all([db.doc(base + 'ledger').get(), db.doc(base + 'auth').get()]).then(function (snaps) {
+          REM = { db: db, id: id };
+          var changed = false;
+          function take(snap, local, key) {
+            if (snap && snap.exists) {
+              var d = snap.data(), obj = null;
+              try { obj = JSON.parse(d.json); } catch (e) {}
+              if (obj && (!local || (obj.rev || 0) > (local.rev || 0))) { try { localStorage.setItem(key, JSON.stringify(obj)); } catch (e) {} changed = true; return obj; }
+            }
+            return local;
+          }
+          var nd = take(snaps[0], loadObj(K.data), K.data), na = take(snaps[1], loadObj(K.auth), K.auth);
+          if (changed) { D = nd || D; AUTH = na || AUTH; }
+          if (!snaps[0].exists && loadObj(K.data)) pushRemote('ledger', loadObj(K.data));
+          if (!snaps[1].exists && loadObj(K.auth)) pushRemote('auth', loadObj(K.auth));
+          var n = $('sync-note'); if (n) n.textContent = ' and in your private Claude account storage, so it follows you to other devices';
+          if (changed) { if (ROLE) { fillSelects(); render(); } else showLock(); }
+        });
+      });
+    }).catch(function () {});
+  }
   setDates();
   buildJLines();
   fillBankAccts();
   showLock();
+  initRemote();
   if (window.APP_ONLY && !AUTH) {
     setText('lock-title', 'Open the main app first');
     setText('lock-sub', 'This Debtors app shares its records and passwords with the main Income and Expense Record. Open index.html on this same device, create your password there, then come back.');
