@@ -134,11 +134,15 @@ tr.sub td{font-weight:600;border-top:1px solid #C9CEC9}
     <p class="muted" id="lock-sub"></p>
 
     <div class="panel-in" id="lp-login">
+      <label for="un1">Username</label>
+      <input id="un1" type="text" autocomplete="username" autocapitalize="none" spellcheck="false">
       <label for="pw1">Password</label>
       <input id="pw1" type="password" autocomplete="current-password">
     </div>
 
     <div class="panel-in" id="lp-setup" hidden>
+      <label for="ps0">Choose your username</label>
+      <input id="ps0" type="text" autocomplete="username" autocapitalize="none" spellcheck="false">
       <label for="ps1">Create your Level 1 (Owner) password</label>
       <input id="ps1" type="password" autocomplete="new-password">
       <label for="ps2">Confirm password</label>
@@ -160,6 +164,7 @@ tr.sub td{font-weight:600;border-top:1px solid #C9CEC9}
       <label style="display:flex;gap:10px;align-items:center"><input id="code-ok" type="checkbox" style="width:20px;height:20px"> I have written it down</label>
     </div>
 
+    <p class="note" id="file-warn" hidden>You opened this as a downloaded file. A downloaded file can start with no records every time it is opened. Open the app from its web address (or the Claude link) so your saved records are found each time.</p>
     <p class="err" id="lock-err" role="alert"></p>
     <button class="btn" type="submit" id="lock-btn">Unlock</button>
     <button class="link" type="button" id="lock-forgot">Forgot password?</button>
@@ -399,19 +404,22 @@ tr.sub td{font-weight:600;border-top:1px solid #C9CEC9}
         </tbody></table></div>
       </div>
       <div class="twocol">
-        <form class="panel" id="f-u2"><h3>Level 2 password</h3>
+        <form class="panel" id="f-u2"><h3>Level 2 username and password</h3>
+          <div class="f"><label for="u2n">Username</label><input id="u2n" type="text" autocomplete="off" autocapitalize="none"></div>
           <div class="f"><label for="u2a">New password</label><input id="u2a" type="password" autocomplete="new-password"></div>
           <div class="f"><label for="u2b">Confirm</label><input id="u2b" type="password" autocomplete="new-password"></div>
           <div class="row"><button class="btn" type="submit">Save</button><button class="mini" type="button" id="u2-rm" style="height:44px;padding:0 16px">Turn off</button></div>
           <p class="err" id="u2-err" role="alert"></p>
         </form>
-        <form class="panel" id="f-u3"><h3>Level 3 password</h3>
+        <form class="panel" id="f-u3"><h3>Level 3 username and password</h3>
+          <div class="f"><label for="u3n">Username</label><input id="u3n" type="text" autocomplete="off" autocapitalize="none"></div>
           <div class="f"><label for="u3a">New password</label><input id="u3a" type="password" autocomplete="new-password"></div>
           <div class="f"><label for="u3b">Confirm</label><input id="u3b" type="password" autocomplete="new-password"></div>
           <div class="row"><button class="btn" type="submit">Save</button><button class="mini" type="button" id="u3-rm" style="height:44px;padding:0 16px">Turn off</button></div>
           <p class="err" id="u3-err" role="alert"></p>
         </form>
-        <form class="panel" id="f-u1"><h3>Change your Level 1 password</h3>
+        <form class="panel" id="f-u1"><h3>Your Level 1 username and password</h3>
+          <div class="f"><label for="u1n">Username</label><input id="u1n" type="text" autocomplete="off" autocapitalize="none"></div>
           <div class="f"><label for="u1a">New password</label><input id="u1a" type="password" autocomplete="new-password"></div>
           <div class="f"><label for="u1b">Confirm</label><input id="u1b" type="password" autocomplete="new-password"></div>
           <button class="btn" type="submit" style="align-self:flex-start">Change</button>
@@ -474,6 +482,7 @@ tr.sub td{font-weight:600;border-top:1px solid #C9CEC9}
   var REM = null, remT = {};
   function pushRemote(name, obj) {
     if (!REM) return;
+    if (name === 'ledger' && REM.hadData && !((obj.journal || []).length || (obj.debtors || []).length)) return;
     clearTimeout(remT[name]);
     remT[name] = setTimeout(function () {
       try { REM.db.doc('data/users/' + REM.id + '/' + name).set({ json: JSON.stringify(obj), rev: obj.rev || 0 }).catch(function () {}); } catch (e) {}
@@ -770,6 +779,8 @@ tr.sub td{font-weight:600;border-top:1px solid #C9CEC9}
   function codeHash(code) { return sha(AUTH.salt + ':rec:' + normCode(code)); }
 
   var MODE = 'login', PENDING = null;
+  function normUser(v) { return String(v || '').trim().toLowerCase(); }
+  var remoteBusy = false;
   function lockErr(m) { setText('lock-err', m || ''); }
 
   function setMode(m) {
@@ -790,8 +801,13 @@ tr.sub td{font-weight:600;border-top:1px solid #C9CEC9}
     $('lock-back').hidden = m !== 'recover';
     $('restore-wrap').hidden = m !== 'setup';
     $('restore-wrap').style.display = m === 'setup' ? 'flex' : 'none';
-    var first = { login: 'pw1', setup: 'ps1', recover: 'rc', code: 'code-ok' }[m];
-    ['pw1', 'ps1', 'ps2', 'rc', 'pr1', 'pr2'].forEach(function (id) { $(id).value = ''; });
+    var first = { login: 'pw1', setup: 'ps0', recover: 'rc', code: 'code-ok' }[m];
+    ['pw1', 'ps0', 'ps1', 'ps2', 'rc', 'pr1', 'pr2'].forEach(function (id) { $(id).value = ''; });
+    try { $('un1').value = localStorage.getItem('ier2.lastuser') || ($('un1').value || ''); } catch (e) {}
+    if (m === 'login' && !$('un1').value) first = 'un1';
+    $('file-warn').hidden = !/^(file|content):$/.test(location.protocol);
+    $('lock-btn').disabled = remoteBusy;
+    if (remoteBusy) lockErr('Loading your saved records\u2026');
     $('code-ok').checked = false;
     setTimeout(function () { $(first).focus(); }, 0);
   }
@@ -840,20 +856,26 @@ tr.sub td{font-weight:600;border-top:1px solid #C9CEC9}
   $('lock-form').addEventListener('submit', function (ev) {
     ev.preventDefault();
     if (MODE === 'login') {
-      var pw = $('pw1').value;
+      if (remoteBusy) { lockErr('Still loading your saved records. Wait a moment.'); return; }
+      var pw = $('pw1').value, un = normUser($('un1').value);
       if (!pw) { lockErr('Type your password.'); return; }
       pwHash(pw).then(function (h) {
         var role = h === AUTH.owner ? 'owner' : (AUTH.clerk && h === AUTH.clerk) ? 'clerk' : (AUTH.viewer && h === AUTH.viewer) ? 'viewer' : null;
-        if (!role) { lockErr('Wrong password. Try again.'); $('pw1').select(); return; }
+        if (role && AUTH[role + 'User'] && AUTH[role + 'User'] !== un) role = null;
+        if (!role) { lockErr('Wrong username or password. Try again.'); $('pw1').select(); return; }
+        try { localStorage.setItem('ier2.lastuser', un); } catch (e) {}
         if (role === 'owner' && (AUTH.needCode || !AUTH.rec)) beginCode('owner');
         else enter(role);
       });
     } else if (MODE === 'setup') {
-      var p1 = $('ps1').value, p2 = $('ps2').value;
+      if (remoteBusy) { lockErr('Still checking for saved records. Wait a moment, then try again.'); return; }
+      var p1 = $('ps1').value, p2 = $('ps2').value, u0 = normUser($('ps0').value);
+      if (u0.length < 3) { lockErr('Choose a username of at least 3 characters.'); return; }
       if (p1.length < 4) { lockErr('Use at least 4 characters.'); return; }
       if (p1 !== p2) { lockErr('The two passwords do not match.'); return; }
       var salt = randHex(16);
-      AUTH = { salt: salt, owner: '', clerk: '', viewer: '', rec: '' };
+      AUTH = { salt: salt, owner: '', clerk: '', viewer: '', rec: '', ownerUser: u0, clerkUser: '', viewerUser: '' };
+      try { localStorage.setItem('ier2.lastuser', u0); } catch (e) {}
       pwHash(p1).then(function (h) { AUTH.owner = h; beginCode('owner'); });
     } else if (MODE === 'recover') {
       var np = $('pr1').value;
@@ -1460,21 +1482,26 @@ tr.sub td{font-weight:600;border-top:1px solid #C9CEC9}
      ===================================================== */
   function renderUsr() {
     setCards('');
-    setText('us-owner', 'Set');
-    setText('us-clerk', AUTH.clerk ? 'Set' : 'Not set (off)');
-    setText('us-viewer', AUTH.viewer ? 'Set' : 'Not set (off)');
+    setText('us-owner', 'Set' + (AUTH.ownerUser ? ' \u00B7 username: ' + AUTH.ownerUser : ' \u00B7 no username yet'));
+    setText('us-clerk', AUTH.clerk ? 'Set' + (AUTH.clerkUser ? ' \u00B7 username: ' + AUTH.clerkUser : '') : 'Not set (off)');
+    setText('us-viewer', AUTH.viewer ? 'Set' + (AUTH.viewerUser ? ' \u00B7 username: ' + AUTH.viewerUser : '') : 'Not set (off)');
+    $('u1n').value = AUTH.ownerUser || ''; $('u2n').value = AUTH.clerkUser || ''; $('u3n').value = AUTH.viewerUser || '';
   }
   function otherHashes(role) {
     return ['owner', 'clerk', 'viewer'].filter(function (r) { return r !== role && AUTH[r]; }).map(function (r) { return AUTH[r]; });
   }
-  function setPassword(role, aId, bId, errId) {
-    var a = $(aId).value, b = $(bId).value, err = $(errId);
+  function setPassword(role, aId, bId, errId, nId) {
+    var a = $(aId).value, b = $(bId).value, err = $(errId), un = normUser($(nId).value);
     if (!ROLE || ROLE !== 'owner') return;
+    if (un.length < 3) { err.textContent = 'Choose a username of at least 3 characters.'; return; }
+    var others = ['owner', 'clerk', 'viewer'].filter(function (r) { return r !== role && AUTH[r + 'User'] === un; });
+    if (others.length) { err.textContent = 'That username is already used by another level.'; return; }
+    if (!a && role === 'owner') { AUTH.ownerUser = un; saveAuth(); err.style.color = 'var(--teal)'; err.textContent = 'Username saved.'; setTimeout(function () { err.style.color = ''; err.textContent = ''; }, 2500); renderUsr(); return; }
     if (a.length < 4) { err.textContent = 'Use at least 4 characters.'; return; }
     if (a !== b) { err.textContent = 'The two passwords do not match.'; return; }
     pwHash(a).then(function (h) {
       if (otherHashes(role).indexOf(h) >= 0) { err.textContent = 'Each level needs its own different password.'; return; }
-      AUTH[role] = h; saveAuth();
+      AUTH[role] = h; AUTH[role + 'User'] = un; saveAuth();
       $(aId).value = ''; $(bId).value = '';
       err.textContent = '';
       err.style.color = 'var(--teal)';
@@ -1483,11 +1510,11 @@ tr.sub td{font-weight:600;border-top:1px solid #C9CEC9}
       renderUsr();
     });
   }
-  $('f-u2').addEventListener('submit', function (ev) { ev.preventDefault(); setPassword('clerk', 'u2a', 'u2b', 'u2-err'); });
-  $('f-u3').addEventListener('submit', function (ev) { ev.preventDefault(); setPassword('viewer', 'u3a', 'u3b', 'u3-err'); });
-  $('f-u1').addEventListener('submit', function (ev) { ev.preventDefault(); setPassword('owner', 'u1a', 'u1b', 'u1-err'); });
-  $('u2-rm').addEventListener('click', function () { if (ROLE === 'owner') { AUTH.clerk = ''; saveAuth(); renderUsr(); } });
-  $('u3-rm').addEventListener('click', function () { if (ROLE === 'owner') { AUTH.viewer = ''; saveAuth(); renderUsr(); } });
+  $('f-u2').addEventListener('submit', function (ev) { ev.preventDefault(); setPassword('clerk', 'u2a', 'u2b', 'u2-err', 'u2n'); });
+  $('f-u3').addEventListener('submit', function (ev) { ev.preventDefault(); setPassword('viewer', 'u3a', 'u3b', 'u3-err', 'u3n'); });
+  $('f-u1').addEventListener('submit', function (ev) { ev.preventDefault(); setPassword('owner', 'u1a', 'u1b', 'u1-err', 'u1n'); });
+  $('u2-rm').addEventListener('click', function () { if (ROLE === 'owner') { AUTH.clerk = ''; AUTH.clerkUser = ''; saveAuth(); renderUsr(); } });
+  $('u3-rm').addEventListener('click', function () { if (ROLE === 'owner') { AUTH.viewer = ''; AUTH.viewerUser = ''; saveAuth(); renderUsr(); } });
   $('u-newcode').addEventListener('click', function () {
     if (ROLE !== 'owner') return;
     var code = makeCode();
@@ -1622,33 +1649,41 @@ tr.sub td{font-weight:600;border-top:1px solid #C9CEC9}
   /* Inside claude.ai: keep a private copy in the viewer's own account storage so records follow them across devices */
   function initRemote() {
     if (!(window.claude && typeof window.claude.use === 'function')) return;
+    remoteBusy = true; $('lock-btn').disabled = true; lockErr('Loading your saved records\u2026');
+    var finish = function () {
+      remoteBusy = false; $('lock-btn').disabled = false;
+      if ($('lock-err').textContent.indexOf('Loading') === 0) lockErr('');
+    };
     var timeout = function (p) { return Promise.race([p, new Promise(function (r) { setTimeout(function () { r(null); }, 12000); })]); };
     Promise.all([timeout(window.claude.use('db')), timeout(window.claude.use('user'))]).then(function (x) {
       var db = x[0], user = x[1];
       if (!db || !user) return null;
-      return user.id().then(function (id) {
+      return timeout(user.id()).then(function (id) {
         if (!id) return null;
         var base = 'data/users/' + id + '/';
-        return Promise.all([db.doc(base + 'ledger').get(), db.doc(base + 'auth').get()]).then(function (snaps) {
-          REM = { db: db, id: id };
+        return timeout(Promise.all([db.doc(base + 'ledger').get(), db.doc(base + 'auth').get()])).then(function (snaps) {
+          if (!snaps) return null;
+          REM = { db: db, id: id, hadData: false };
+          function parse(snap) { try { return snap && snap.exists ? JSON.parse(snap.data().json) : null; } catch (e) { return null; } }
+          function has(o) { return !!(o && ((o.journal || []).length || (o.debtors || []).length)); }
+          var rl = parse(snaps[0]), ra = parse(snaps[1]), ll = loadObj(K.data), la = loadObj(K.auth);
+          REM.hadData = has(rl);
+          var useRemote = has(rl) && (!has(ll) || (rl.rev || 0) > ((ll && ll.rev) || 0));
           var changed = false;
-          function take(snap, local, key) {
-            if (snap && snap.exists) {
-              var d = snap.data(), obj = null;
-              try { obj = JSON.parse(d.json); } catch (e) {}
-              if (obj && (!local || (obj.rev || 0) > (local.rev || 0))) { try { localStorage.setItem(key, JSON.stringify(obj)); } catch (e) {} changed = true; return obj; }
-            }
-            return local;
+          if (useRemote) {
+            D = rl; try { localStorage.setItem(K.data, JSON.stringify(D)); } catch (e) {}
+            if (ra) { AUTH = ra; try { localStorage.setItem(K.auth, JSON.stringify(AUTH)); } catch (e) {} }
+            changed = true;
+          } else if (ra && (!la || (ra.rev || 0) > (la.rev || 0))) {
+            AUTH = ra; try { localStorage.setItem(K.auth, JSON.stringify(AUTH)); } catch (e) {} changed = true;
           }
-          var nd = take(snaps[0], loadObj(K.data), K.data), na = take(snaps[1], loadObj(K.auth), K.auth);
-          if (changed) { D = nd || D; AUTH = na || AUTH; }
-          if (!snaps[0].exists && loadObj(K.data)) pushRemote('ledger', loadObj(K.data));
-          if (!snaps[1].exists && loadObj(K.auth)) pushRemote('auth', loadObj(K.auth));
+          if (!useRemote && ll && has(ll)) pushRemote('ledger', ll);
+          if (!changed && la && (!ra || (la.rev || 0) > (ra.rev || 0))) pushRemote('auth', la);
           var n = $('sync-note'); if (n) n.textContent = ' and in your private Claude account storage, so it follows you to other devices';
           if (changed) { if (ROLE) { fillSelects(); render(); } else showLock(); }
         });
       });
-    }).catch(function () {});
+    }).then(finish, finish);
   }
   setDates();
   buildJLines();
